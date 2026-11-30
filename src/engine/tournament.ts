@@ -887,6 +887,51 @@ function reportSingleEliminationResult(
   return bracket;
 }
 
+/** Where a match sits in the bracket, plus the match its winner moves on to
+ *  (null for the final). */
+function locateSingleElimMatch(
+  bracket: SingleEliminationBracket,
+  matchId: string,
+) {
+  for (let r = 0; r < bracket.rounds.length; r++) {
+    const i = bracket.rounds[r].findIndex((x) => x.id === matchId);
+    if (i !== -1)
+      return {
+        r,
+        i,
+        match: bracket.rounds[r][i],
+        next: bracket.rounds[r + 1]?.[Math.floor(i / 2)] ?? null,
+      };
+  }
+  return null;
+}
+
+/** A result can be taken back while it hasn't been built on: the winner's
+ *  next match is still unplayed. Byes are decided by the draw, not reported,
+ *  so they can't be undone. */
+function canUndoSingleEliminationResult(
+  bracket: SingleEliminationBracket,
+  matchId: string,
+): boolean {
+  const loc = locateSingleElimMatch(bracket, matchId);
+  if (!loc) return false;
+  const { match, next } = loc;
+  return !!match.winnerId && !!match.p1Id && !!match.p2Id && !next?.winnerId;
+}
+
+/** Clears a reported result and takes the winner back out of the next round. */
+function undoSingleEliminationResult(
+  bracket: SingleEliminationBracket,
+  matchId: string,
+): SingleEliminationBracket {
+  if (!canUndoSingleEliminationResult(bracket, matchId)) return bracket;
+  const next = structuredClone(bracket);
+  const loc = locateSingleElimMatch(next, matchId)!;
+  loc.match.winnerId = null;
+  if (loc.next) loc.next[loc.i % 2 === 0 ? 'p1Id' : 'p2Id'] = null;
+  return next;
+}
+
 // ===================== Double elimination =====================
 function createDoubleEliminationBracket(
   players: Player[],
@@ -1128,6 +1173,8 @@ export {
   generateSeedOrder,
   createSingleEliminationBracket,
   reportSingleEliminationResult,
+  canUndoSingleEliminationResult,
+  undoSingleEliminationResult,
   singleEliminationChampion,
   singleEliminationPlacings,
   createDoubleEliminationBracket,
