@@ -7,6 +7,7 @@ import AdminLogin from './components/AdminLogin';
 import EventsDashboardPage from './pages/EventsDashboardPage';
 import PastEventsPage from './pages/PastEventsPage';
 import EventPage from './pages/EventPage';
+import PrivacyPage from './pages/PrivacyPage';
 
 /** The router keeps the previous scroll position; start each page at the top. */
 function ScrollToTop() {
@@ -49,7 +50,7 @@ function InstagramIcon() {
 }
 
 export default function App() {
-  const { session, isAdmin } = useAdminSession();
+  const { session, role, roleLoading, canEdit } = useAdminSession();
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
 
@@ -97,19 +98,30 @@ export default function App() {
             Past events
           </Link>
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
-          <AdminLogin isAdmin={isAdmin} userSession={session} />
+          <AdminLogin
+            userSession={session}
+            role={role}
+            roleLoading={roleLoading}
+          />
         </div>
       </div>
 
+      {/* Pages call it `isAdmin`, but it means "may edit events": organizers
+          and admins alike. Who's admin only matters to Manage access. */}
       <Routes>
-        <Route path="/" element={<EventsDashboardPage isAdmin={isAdmin} />} />
+        <Route path="/" element={<EventsDashboardPage isAdmin={canEdit} />} />
         <Route path="/past-events" element={<PastEventsPage />} />
         <Route
           path="/event/:eventId"
-          element={<EventPage isAdmin={isAdmin} />}
+          element={<EventPage isAdmin={canEdit} />}
         />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
+      <footer className="tk-footer">
+        <Link to="/privacy">Privacy policy</Link>
+      </footer>
     </div>
   );
 }
