@@ -102,6 +102,7 @@ export default function App() {
             userSession={session}
             role={role}
             roleLoading={roleLoading}
+            theme={theme}
           />
         </div>
       </div>

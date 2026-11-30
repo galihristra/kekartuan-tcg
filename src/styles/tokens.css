@@ -834,6 +834,27 @@ a.tk-btn {
 .tk-signin-note {
   margin: 10px 0 12px;
 }
+/* Google's rendered button lives in an iframe. Matching its color scheme keeps
+   the browser from painting an opaque white box behind it in dark mode. */
+.tk-gsi {
+  position: relative;
+  min-height: 44px;
+}
+.tk-gsi-button {
+  display: flex;
+  justify-content: center;
+  color-scheme: light;
+}
+.tk-gsi-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
 .tk-access-modal {
   width: min(440px, calc(100vw - 32px));
   box-sizing: border-box;

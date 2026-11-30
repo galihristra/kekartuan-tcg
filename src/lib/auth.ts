@@ -11,8 +11,25 @@ export function isAppRole(value: unknown): value is AppRole {
   return value === 'admin' || value === 'organizer';
 }
 
-/** Redirects to Google and back to the page the user signed in from. The
- *  return URL has to match an entry in Supabase's Redirect URLs allowlist. */
+/** Signs in with an ID token from Google Identity Services (the rendered
+ *  button or One Tap). `nonce` is the raw value whose SHA-256 hash was given
+ *  to Google; Supabase hashes it and checks it against the token. */
+export async function signInWithGoogleIdToken(
+  token: string,
+  nonce: string,
+): Promise<void> {
+  const { error } = await supabase.auth.signInWithIdToken({
+    provider: 'google',
+    token,
+    nonce,
+  });
+  if (error) throw error;
+}
+
+/** Fallback when Google Identity Services can't be used (no client ID, or the
+ *  script didn't load): redirects to Google and back to the page the user
+ *  signed in from. The return URL has to match an entry in Supabase's
+ *  Redirect URLs allowlist. */
 export async function signInWithGoogle(): Promise<void> {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
