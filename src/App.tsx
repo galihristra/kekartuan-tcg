@@ -7,6 +7,7 @@ import AdminLogin from './components/AdminLogin';
 import EventsDashboardPage from './pages/EventsDashboardPage';
 import PastEventsPage from './pages/PastEventsPage';
 import EventPage from './pages/EventPage';
+import PrivacyPage from './pages/PrivacyPage';
 
 /** The router keeps the previous scroll position; start each page at the top. */
 function ScrollToTop() {
@@ -114,8 +115,13 @@ export default function App() {
           path="/event/:eventId"
           element={<EventPage isAdmin={canEdit} />}
         />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
+      <footer className="tk-footer">
+        <Link to="/privacy">Privacy policy</Link>
+      </footer>
     </div>
   );
 }

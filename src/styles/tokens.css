@@ -1976,3 +1976,27 @@ a.tk-btn {
     animation-duration: 2.4s;
   }
 }
+
+.tk-prose {
+  line-height: 1.55;
+}
+.tk-prose h3 {
+  margin: 18px 0 6px;
+}
+.tk-prose p,
+.tk-prose ul {
+  margin: 0 0 10px;
+  max-width: 70ch;
+}
+.tk-prose ul {
+  padding-left: 20px;
+}
+.tk-prose a,
+.tk-footer a {
+  color: var(--gold);
+}
+.tk-footer {
+  text-align: center;
+  font-size: 12px;
+  padding: 20px 0 8px;
+}
