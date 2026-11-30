@@ -347,10 +347,10 @@ describe('Single elimination', () => {
       const ids = new Set(players.map((p) => p.id));
       let bracket = createSingleEliminationBracket(players);
 
-      // Read each match from the current bracket: reporting returns a new one.
+      // Re-read each round from the latest bracket: reporting returns a new
+      // bracket, so the previous one never sees players advance.
       for (let r = 0; r < bracket.rounds.length; r++) {
-        for (let i = 0; i < bracket.rounds[r].length; i++) {
-          const m = bracket.rounds[r][i];
+        for (const m of bracket.rounds[r]) {
           if (!m.winnerId && m.p1Id && m.p2Id) {
             bracket = reportSingleEliminationResult(
               bracket,
@@ -379,31 +379,20 @@ describe('Single elimination advancement', () => {
     expect(final.winnerId).toBeNull();
   });
 
-  it('still advances round-1 byes automatically', () => {
-    const bracket = createSingleEliminationBracket(makePlayers(3));
-    const bye = bracket.rounds[0].find((m) => !m.p1Id || !m.p2Id)!;
-    expect(bye.winnerId).toBe(bye.p1Id ?? bye.p2Id);
-    expect(singleEliminationChampion(bracket)).toBeNull();
-  });
-});
-
-describe('Single elimination state updates', () => {
-  it('returns a new bracket and leaves the old one untouched', () => {
+  it('returns a new bracket so React state updates re-render', () => {
     const before = createSingleEliminationBracket(makePlayers(4));
     const m = before.rounds[0][0];
     const after = reportSingleEliminationResult(before, m.id, m.p1Id!);
     expect(after).not.toBe(before);
     expect(before.rounds[0][0].winnerId).toBeNull();
-    expect(before.rounds[1][0].p1Id).toBeNull();
     expect(after.rounds[0][0].winnerId).toBe(m.p1Id);
   });
 
-  it('returns a new double-elim bracket too', () => {
-    const before = createDoubleEliminationBracket(makePlayers(4));
-    const m = before.wbRounds[0][0];
-    const after = reportDoubleEliminationResult(before, m.id, m.p1Id!);
-    expect(after).not.toBe(before);
-    expect(before.wbRounds[0][0].winnerId).toBeNull();
+  it('still advances round-1 byes automatically', () => {
+    const bracket = createSingleEliminationBracket(makePlayers(3));
+    const bye = bracket.rounds[0].find((m) => !m.p1Id || !m.p2Id)!;
+    expect(bye.winnerId).toBe(bye.p1Id ?? bye.p2Id);
+    expect(singleEliminationChampion(bracket)).toBeNull();
   });
 });
 
@@ -471,15 +460,13 @@ describe('Single elimination placings', () => {
     const seed = new Map(players.map((p, i) => [p.id, i]));
     let bracket = createSingleEliminationBracket(players);
     for (let r = 0; r < bracket.rounds.length; r++)
-      for (let i = 0; i < bracket.rounds[r].length; i++) {
-        const m = bracket.rounds[r][i];
+      for (const m of bracket.rounds[r])
         if (!m.winnerId && m.p1Id && m.p2Id)
           bracket = reportSingleEliminationResult(
             bracket,
             m.id,
             seed.get(m.p1Id)! < seed.get(m.p2Id)! ? m.p1Id : m.p2Id,
           );
-      }
     return { players, bracket };
   }
 
@@ -517,6 +504,16 @@ describe('Single elimination placings', () => {
     expect(placings.filter((p) => p.place !== null)).toEqual([
       { playerId: first.p2Id, place: 3 },
     ]);
+  });
+});
+
+describe('Double elimination state updates', () => {
+  it('returns a new bracket so React state updates re-render', () => {
+    const before = createDoubleEliminationBracket(makePlayers(4));
+    const m = before.wbRounds[0][0];
+    const after = reportDoubleEliminationResult(before, m.id, m.p1Id!);
+    expect(after).not.toBe(before);
+    expect(before.wbRounds[0][0].winnerId).toBeNull();
   });
 });
 

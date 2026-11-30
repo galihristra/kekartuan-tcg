@@ -867,24 +867,24 @@ function singleEliminationPlacings(
     );
 }
 
+// Returns a new bracket rather than editing the one passed in: React state
+// setters bail out on an unchanged reference, so an in-place edit would never
+// re-render the bracket after a result is reported.
 function reportSingleEliminationResult(
-  bracket: SingleEliminationBracket,
+  current: SingleEliminationBracket,
   matchId: string,
   winnerId: string,
 ): SingleEliminationBracket {
-  // Brackets live in React state, so every change returns a new bracket. A
-  // bracket changed in place keeps its identity, and React would skip both
-  // the re-render and the autosave.
-  const next = structuredClone(bracket);
-  for (const round of next.rounds) {
+  const bracket = structuredClone(current);
+  for (const round of bracket.rounds) {
     const m = round.find((x) => x.id === matchId);
     if (m) {
       m.winnerId = winnerId;
       break;
     }
   }
-  propagateSingleElim(next);
-  return next;
+  propagateSingleElim(bracket);
+  return bracket;
 }
 
 /** Where a match sits in the bracket, plus the match its winner moves on to
@@ -1143,23 +1143,23 @@ function propagateDoubleElim(bracket: DoubleEliminationBracket): void {
   }
 }
 
+// Returns a new bracket for the same reason as the single-elim version.
 function reportDoubleEliminationResult(
-  bracket: DoubleEliminationBracket,
+  current: DoubleEliminationBracket,
   matchId: string,
   winnerId: string,
 ): DoubleEliminationBracket {
-  // A new bracket, not a changed one: see reportSingleEliminationResult.
-  const next = structuredClone(bracket);
+  const bracket = structuredClone(current);
   const all: (WBMatch | LBMatch | GrandFinalMatch)[] = [
-    ...next.wbRounds.flat(),
-    ...next.lbRounds.flatMap((r) => r.matches),
-    next.grandFinal,
-    next.grandFinalReset,
+    ...bracket.wbRounds.flat(),
+    ...bracket.lbRounds.flatMap((r) => r.matches),
+    bracket.grandFinal,
+    bracket.grandFinalReset,
   ];
   const m = all.find((x) => x.id === matchId);
   if (m) m.winnerId = winnerId;
-  propagateDoubleElim(next);
-  return next;
+  propagateDoubleElim(bracket);
+  return bracket;
 }
 
 export {
