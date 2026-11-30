@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useScrollLock } from '../hooks/useScrollLock';
 import type { EventStateApi } from '../hooks/useEventState';
 import { hasRegisteredLocally, registeredName } from '../lib/selfRegistration';
 import EventSidebar from '../components/EventSidebar';
@@ -10,6 +9,8 @@ import SingleElimPanel from '../components/SingleElimPanel';
 import DoubleElimPanel from '../components/DoubleElimPanel';
 import DeckEditModal from '../components/DeckEditModal';
 import RegistrationModal from '../components/RegistrationModal';
+import ConfirmModal from '../components/ConfirmModal';
+import { confirmationCopy, type EventAction } from '../lib/eventConfirmations';
 
 interface CurrentEventPageProps {
   ev: EventStateApi;
@@ -21,9 +22,8 @@ export default function CurrentEventPage({
   ev,
   isAdmin,
 }: CurrentEventPageProps) {
-  const [confirming, setConfirming] = useState<'cancel' | 'delete' | null>(
-    null,
-  );
+  // The event step waiting on the organizer's confirmation, if any.
+  const [confirming, setConfirming] = useState<EventAction | null>(null);
   const [showRegister, setShowRegister] = useState(false);
   // Which event this session just registered for. Tracked as an id rather than a
   // boolean so it doesn't carry over when the active event is replaced — a plain
@@ -42,19 +42,11 @@ export default function CurrentEventPage({
   // `confirming` alone it would strand the page unscrollable with no dialog
   // left to dismiss.
   const confirmOpen = confirming !== null && !ev.loading && !ev.loadError;
-  useScrollLock(confirmOpen);
 
   // ...and don't pop the dialog back up once that reload finishes.
   useEffect(() => {
     if (ev.loading || ev.loadError) setConfirming(null);
   }, [ev.loading, ev.loadError]);
-
-  /** Archiving doesn't start a replacement any more, so send the organizer to
-   *  the dashboard to pick what happens next. */
-  const archiveAndLeave = async () => {
-    await ev.archiveThisEvent();
-    navigate('/');
-  };
 
   /** Follow the event to its new URL, so the address bar and any copy-link
    *  action reflect the slug that was just claimed. */
@@ -64,12 +56,51 @@ export default function CurrentEventPage({
     return saved;
   };
 
-  const confirmDiscard = async () => {
-    if (confirming === 'delete') await ev.deleteThisEvent();
+  const leaveForDashboard = async (action: 'delete' | 'archive') => {
+    if (action === 'delete') await ev.deleteThisEvent();
     else await ev.archiveThisEvent();
     setConfirming(null);
     navigate('/');
   };
+
+  const generateBracket = () => {
+    if (ev.mode === 'single') ev.genSingle();
+    else if (ev.mode === 'double') ev.genDouble();
+  };
+
+  /** Runs the step the organizer just confirmed. */
+  const runConfirmed = () => {
+    switch (confirming) {
+      case 'startRound':
+        ev.startRound();
+        break;
+      case 'generateBracket':
+        generateBracket();
+        break;
+      case 'finishEvent':
+        ev.finishEvent();
+        break;
+      case 'closeEvent':
+      case 'cancelEvent':
+        void leaveForDashboard('archive');
+        return;
+      case 'deleteEvent':
+        void leaveForDashboard('delete');
+        return;
+    }
+    setConfirming(null);
+  };
+
+  const confirmation =
+    confirming === null
+      ? null
+      : confirmationCopy(confirming, {
+          mode: ev.mode,
+          round: ev.round,
+          eventName: ev.eventName,
+          // Generating a bracket starts round 1.
+          hasBracket: ev.round > 0,
+        });
 
   const alreadyRegistered =
     registeredFor === ev.eventId || hasRegisteredLocally(ev.eventId);
@@ -177,8 +208,8 @@ export default function CurrentEventPage({
           round={ev.round}
           eventFinished={ev.eventFinished}
           isEmpty={ev.isEmpty}
-          onCancelEventClick={() => setConfirming('cancel')}
-          onDeleteEventClick={() => setConfirming('delete')}
+          onCancelEventClick={() => setConfirming('cancelEvent')}
+          onDeleteEventClick={() => setConfirming('deleteEvent')}
         />
 
         <div>
@@ -198,9 +229,9 @@ export default function CurrentEventPage({
               eventDate={ev.eventCreatedAt}
               matchFormat={ev.matchFormat}
               standingsMode={ev.standingsMode}
-              onStartRound={ev.startRound}
-              onFinishEvent={ev.finishEvent}
-              onNewEvent={archiveAndLeave}
+              onStartRound={() => setConfirming('startRound')}
+              onFinishEvent={() => setConfirming('finishEvent')}
+              onNewEvent={() => setConfirming('closeEvent')}
               onReportSwiss={ev.reportSwiss}
               onSwapPlayers={ev.swapSwissPlayers}
             />
@@ -219,9 +250,9 @@ export default function CurrentEventPage({
               playersCount={ev.players.length}
               eventName={ev.eventName}
               eventDate={ev.eventCreatedAt}
-              onStartRound={ev.startRound}
-              onFinishEvent={ev.finishEvent}
-              onNewEvent={archiveAndLeave}
+              onStartRound={() => setConfirming('startRound')}
+              onFinishEvent={() => setConfirming('finishEvent')}
+              onNewEvent={() => setConfirming('closeEvent')}
               onReportGame={ev.reportLeagueGame}
               onDraw={ev.reportLeagueDraw}
               onDoubleLoss={ev.reportLeagueDoubleLoss}
@@ -241,11 +272,11 @@ export default function CurrentEventPage({
               playerMap={ev.playerMap}
               bracket={ev.singleBracket}
               eventFinished={ev.eventFinished}
-              onGenerate={ev.genSingle}
+              onGenerate={() => setConfirming('generateBracket')}
               onReport={ev.reportSingle}
               onUndo={ev.undoSingle}
-              onFinishEvent={ev.finishEvent}
-              onNewEvent={archiveAndLeave}
+              onFinishEvent={() => setConfirming('finishEvent')}
+              onNewEvent={() => setConfirming('closeEvent')}
             />
           )}
 
@@ -256,41 +287,27 @@ export default function CurrentEventPage({
               playerMap={ev.playerMap}
               bracket={ev.doubleBracket}
               eventFinished={ev.eventFinished}
-              onGenerate={ev.genDouble}
+              onGenerate={() => setConfirming('generateBracket')}
               onReport={ev.reportDouble}
-              onFinishEvent={ev.finishEvent}
-              onNewEvent={archiveAndLeave}
+              onFinishEvent={() => setConfirming('finishEvent')}
+              onNewEvent={() => setConfirming('closeEvent')}
             />
           )}
         </div>
       </div>
 
-      {confirmOpen && (
-        <div className="tk-modal-backdrop" onClick={() => setConfirming(null)}>
-          <div className="tk-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="tk-section-title">
-              {confirming === 'delete'
-                ? 'Delete this event?'
-                : 'Cancel this event?'}
-            </h3>
-            <p className="tk-hint">
-              {confirming === 'delete'
-                ? `"${ev.eventName || 'This event'}" never started, so it will be deleted outright along with any sign-ups. This can't be undone.`
-                : `"${ev.eventName}" will move to Past events. This can't be undone.`}
-            </p>
-            <div className="tk-modal-actions">
-              <button
-                className="tk-btn ghost"
-                onClick={() => setConfirming(null)}
-              >
-                Keep event
-              </button>
-              <button className="tk-btn-danger" onClick={confirmDiscard}>
-                {confirming === 'delete' ? 'Delete event' : 'Cancel event'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {confirmation && (
+        <ConfirmModal
+          open={confirmOpen}
+          onClose={() => setConfirming(null)}
+          onConfirm={runConfirmed}
+          title={confirmation.title}
+          confirmLabel={confirmation.confirmLabel}
+          cancelLabel={confirmation.cancelLabel}
+          danger={confirmation.danger}
+        >
+          {confirmation.body}
+        </ConfirmModal>
       )}
 
       {showRegister && (

@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   createEvent,
+  defaultEventName,
   listActiveEvents,
   matchFormatOf,
 } from '../lib/eventStore';
 import { MODE_LABELS } from '../components/FormatBadge';
+import ConfirmModal from '../components/ConfirmModal';
+import { createEventCopy } from '../lib/eventConfirmations';
 import type {
   ArchivedEventSummary,
   MatchFormat,
@@ -28,12 +31,15 @@ const MATCH_FORMAT_OPTIONS: [MatchFormat, string][] = [
   ['bo3', 'Bo3'],
 ];
 
+/** "Swiss Bo1", "League", … — Swiss is the only format with a match length. */
+function formatLabel(mode: Mode, matchFormat: MatchFormat): string {
+  if (mode !== 'swiss') return modeLabel(mode);
+  return `${modeLabel(mode)} ${matchFormat === 'bo1' ? 'Bo1' : 'Bo3'}`;
+}
+
 function progressLabel(ev: ArchivedEventSummary): string {
   const { mode, round, eventFinished } = ev.state;
-  const format =
-    mode === 'swiss'
-      ? `${modeLabel(mode)} ${matchFormatOf(ev.state) === 'bo1' ? 'Bo1' : 'Bo3'}`
-      : modeLabel(mode);
+  const format = formatLabel(mode, matchFormatOf(ev.state));
   if (eventFinished) return `${format} · finished`;
   if (round === 0) return `${format} · not started`;
   if (mode === 'single' || mode === 'double')
@@ -56,6 +62,7 @@ export default function EventsDashboardPage({
   // Most of the store's Swiss events are played Best of 1.
   const [matchFormat, setMatchFormat] = useState<MatchFormat>('bo1');
   const [creating, setCreating] = useState(false);
+  const [confirmingCreate, setConfirmingCreate] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -69,6 +76,7 @@ export default function EventsDashboardPage({
   }, [isAdmin]);
 
   const handleCreate = async () => {
+    setConfirmingCreate(false);
     setCreating(true);
     setCreateError(null);
     try {
@@ -80,6 +88,11 @@ export default function EventsDashboardPage({
       setCreating(false);
     }
   };
+
+  const createCopy = createEventCopy(
+    name.trim() || defaultEventName(),
+    formatLabel(mode, matchFormat),
+  );
 
   if (!isAdmin) {
     return (
@@ -161,7 +174,7 @@ export default function EventsDashboardPage({
           <button
             className="tk-btn"
             disabled={creating}
-            onClick={() => void handleCreate()}
+            onClick={() => setConfirmingCreate(true)}
           >
             {creating ? 'Starting…' : 'Create'}
           </button>
@@ -171,6 +184,16 @@ export default function EventsDashboardPage({
         </p>
         {createError && <p className="tk-error tk-hint">{createError}</p>}
       </div>
+
+      <ConfirmModal
+        open={confirmingCreate}
+        onClose={() => setConfirmingCreate(false)}
+        onConfirm={() => void handleCreate()}
+        title={createCopy.title}
+        confirmLabel={createCopy.confirmLabel}
+      >
+        {createCopy.body}
+      </ConfirmModal>
     </div>
   );
 }
