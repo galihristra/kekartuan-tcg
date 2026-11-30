@@ -506,20 +506,14 @@ export function useEventState(eventId: string, opts?: EventStateOptions) {
     setRound(1);
   };
 
-  // The engine updates a bracket in place, so report on a copy: state needs a
-  // new object to re-render, and an updater must not mutate what it's given.
   const reportSingle = useCallback((matchId: string, winnerId: string) => {
     setSingleBracket((b) =>
-      b
-        ? reportSingleEliminationResult(structuredClone(b), matchId, winnerId)
-        : b,
+      b ? reportSingleEliminationResult(b, matchId, winnerId) : b,
     );
   }, []);
   const reportDouble = useCallback((matchId: string, winnerId: string) => {
     setDoubleBracket((b) =>
-      b
-        ? reportDoubleEliminationResult(structuredClone(b), matchId, winnerId)
-        : b,
+      b ? reportDoubleEliminationResult(b, matchId, winnerId) : b,
     );
   }, []);
 
