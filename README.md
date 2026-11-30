@@ -141,21 +141,31 @@ confirms it for Google sign-ins.
    production URL and add **Redirect URLs** for every origin the app runs on,
    e.g. `https://<your-domain>/**` and `http://localhost:5173/**`. Sign-in
    returns to the page it started from, so the `/**` wildcard matters.
-4. **Sign-ups:** Google sign-in needs new users to be allowed to sign up. Keep
-   **Email → Confirm email** turned **on** — with it off, someone could create
-   an auto-confirmed password account using an organizer's email before that
-   organizer has signed in, and inherit their role.
-5. Run `supabase/schema.sql` in the SQL Editor. On first run it promotes the
-   existing organizer account to `admin` (only if it's the sole auth user), so
-   nobody is locked out when the policies switch over.
-6. Add yourself (and anyone else) by email — from **Manage access** in the app
-   once signed in as an admin, or in the SQL Editor:
+4. Run `supabase/schema.sql` in the SQL Editor, **before** allowing sign-ups
+   (until it runs, any signed-in account can edit). The new policies take
+   effect immediately, so make sure an admin exists straight away:
+
+   ```sql
+   select * from public.user_roles;
+   ```
+
+   The script promotes the existing organizer account to `admin` only when
+   it's the sole auth user. If the query returns no rows, nobody can edit
+   until you add an admin (emails in lowercase):
 
    ```sql
    insert into public.user_roles (email, role)
    values ('you@gmail.com', 'admin')
    on conflict (email) do update set role = excluded.role;
    ```
+
+5. **Sign-ups:** Google sign-in needs **Allow new users to sign up** turned
+   on. Keep **Email → Confirm email** turned **on** too. With it off, someone
+   could create an auto-confirmed password account using an organizer's email
+   before that organizer has signed in, and inherit their role.
+6. Add other organizers from **Manage access** in the app once signed in as an
+   admin, or with the `insert` above. While the Google OAuth app is in
+   **Testing**, also add each of them as a test user in Google Cloud.
 
 The last admin can't be removed or demoted (a trigger blocks it). To undo the
 whole change in an emergency, see `supabase/rollback-rbac.sql` and the steps at
