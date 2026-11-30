@@ -243,6 +243,7 @@ export default function CurrentEventPage({
               eventFinished={ev.eventFinished}
               onGenerate={ev.genSingle}
               onReport={ev.reportSingle}
+              onUndo={ev.undoSingle}
               onFinishEvent={ev.finishEvent}
               onNewEvent={archiveAndLeave}
             />
@@ -254,8 +255,11 @@ export default function CurrentEventPage({
               playersCount={ev.players.length}
               playerMap={ev.playerMap}
               bracket={ev.doubleBracket}
+              eventFinished={ev.eventFinished}
               onGenerate={ev.genDouble}
               onReport={ev.reportDouble}
+              onFinishEvent={ev.finishEvent}
+              onNewEvent={archiveAndLeave}
             />
           )}
         </div>
