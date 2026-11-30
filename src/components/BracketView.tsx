@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import type { Player } from '../engine/tournament';
 import { nameOf, type BracketMatch } from '../lib/bracketHelpers';
-import Modal from './Modal';
+import ConfirmModal from './ConfirmModal';
 
 /** A winner the organizer has tapped but not yet confirmed. */
 interface PendingResult {
@@ -153,24 +153,19 @@ export default function BracketView({
           </div>
         ))}
       </div>
-      <Modal open={!!pending} onClose={closeConfirm} title="Confirm winner">
+      <ConfirmModal
+        open={pending !== null}
+        onClose={closeConfirm}
+        onConfirm={confirmResult}
+        title="Confirm winner"
+      >
         {pending && (
           <>
-            <p className="tk-hint tk-bconfirm-text">
-              <b className="tk-gold">{nameOf(playerMap, pending.winnerId)}</b>{' '}
-              beats <b>{nameOf(playerMap, pending.loserId)}</b> and advances.
-            </p>
-            <div className="tk-modal-actions">
-              <button className="tk-btn ghost" onClick={closeConfirm}>
-                Cancel
-              </button>
-              <button className="tk-btn" onClick={confirmResult} autoFocus>
-                Confirm
-              </button>
-            </div>
+            <b className="tk-gold">{nameOf(playerMap, pending.winnerId)}</b>{' '}
+            beats <b>{nameOf(playerMap, pending.loserId)}</b> and advances.
           </>
         )}
-      </Modal>
+      </ConfirmModal>
     </div>
   );
 }

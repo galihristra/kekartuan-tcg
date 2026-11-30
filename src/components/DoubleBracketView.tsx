@@ -8,7 +8,7 @@ import type {
 import { singleRoundLabels } from '../lib/bracketLabels';
 import { nameOf } from '../lib/bracketHelpers';
 import BracketView from './BracketView';
-import Modal from './Modal';
+import ConfirmModal from './ConfirmModal';
 
 const SLOTS = ['p1Id', 'p2Id'] as const;
 
@@ -126,24 +126,19 @@ export default function DoubleBracketView({
         )}
       </div>
 
-      <Modal open={!!pending} onClose={closeConfirm} title="Confirm winner">
+      <ConfirmModal
+        open={pending !== null}
+        onClose={closeConfirm}
+        onConfirm={confirmResult}
+        title="Confirm winner"
+      >
         {pending && (
           <>
-            <p className="tk-hint tk-bconfirm-text">
-              <b className="tk-gold">{nameOf(playerMap, pending.winnerId)}</b>{' '}
-              beats <b>{nameOf(playerMap, pending.loserId)}</b> and advances.
-            </p>
-            <div className="tk-modal-actions">
-              <button className="tk-btn ghost" onClick={closeConfirm}>
-                Cancel
-              </button>
-              <button className="tk-btn" onClick={confirmResult} autoFocus>
-                Confirm
-              </button>
-            </div>
+            <b className="tk-gold">{nameOf(playerMap, pending.winnerId)}</b>{' '}
+            beats <b>{nameOf(playerMap, pending.loserId)}</b> and advances.
           </>
         )}
-      </Modal>
+      </ConfirmModal>
     </>
   );
 }
