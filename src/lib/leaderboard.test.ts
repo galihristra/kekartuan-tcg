@@ -98,7 +98,7 @@ describe('eventFinishes', () => {
     expect(eventFinishes(ev.state)).toBeNull();
   });
 
-  it('places a single elimination winner first and counts bracket wins', () => {
+  it('places a single elimination winner first', () => {
     const ps = players('A', 'B', 'C', 'D');
     let bracket = createSingleEliminationBracket(ps);
     for (const m of bracket.rounds[0]) {
@@ -115,7 +115,6 @@ describe('eventFinishes', () => {
     })!;
     const champion = finishes.find((f) => f.place === 1)!;
     expect(champion.player.id).toBe(final.p1Id);
-    expect(champion.wins).toBe(2);
     expect(finishes.filter((f) => f.place === 3)).toHaveLength(2);
   });
 });
@@ -148,9 +147,9 @@ describe('buildLeaderboard', () => {
       swissEvent(['Galih', 'Budi'], '2026-08-01T10:00:00Z'),
       swissEvent(['Budi', 'Galih'], '2026-10-01T10:00:00Z'),
     ];
-    const q4 = buildLeaderboard(events, '2026-Q4');
-    expect(q4[0].key).toBe('budi');
-    expect(q4[0].events).toBe(1);
+    const october = buildLeaderboard(events, '2026-10');
+    expect(october[0].key).toBe('budi');
+    expect(october[0].events).toBe(1);
   });
 
   it('shares a rank between players level on everything', () => {
@@ -172,16 +171,16 @@ describe('buildLeaderboard', () => {
 });
 
 describe('seasons', () => {
-  it('cuts seasons by calendar quarter, newest first', () => {
+  it('cuts seasons by calendar month, newest first', () => {
     expect(seasonOf('2026-11-15T10:00:00Z')).toEqual({
-      key: '2026-Q4',
-      label: 'Oct–Dec 2026',
+      key: '2026-11',
+      label: 'Nov 2026',
     });
     const seasons = seasonsOf([
       swissEvent(['A', 'B'], '2026-08-01T10:00:00Z'),
       swissEvent(['A', 'B'], '2026-11-01T10:00:00Z'),
     ]);
-    expect(seasons.map((s) => s.key)).toEqual(['2026-Q4', '2026-Q3']);
+    expect(seasons.map((s) => s.key)).toEqual(['2026-11', '2026-08']);
   });
 });
 

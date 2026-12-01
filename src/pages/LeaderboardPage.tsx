@@ -101,7 +101,7 @@ function LeaderboardList({ rows }: { rows: LeaderboardRow[] }) {
             <span className="tk-lb-who">
               <span className="tk-lb-name">{row.name}</span>
               <span className="tk-lb-meta">
-                {plural(row.events, 'event')} · {plural(row.wins, 'win')}
+                {plural(row.events, 'event')}
                 <Medals row={row} />
               </span>
             </span>

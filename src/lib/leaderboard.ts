@@ -5,13 +5,9 @@ import {
   singleEliminationPlacings,
   swissStandingsMode,
 } from '../engine/tournament';
-import type {
-  DoubleEliminationBracket,
-  Player,
-  SingleEliminationBracket,
-} from '../engine/tournament';
+import type { Player } from '../engine/tournament';
 import { matchFormatOf } from './eventStore';
-import { ordinal } from './playerResult';
+import { MONTH_NAMES, ordinal } from './playerResult';
 import type { ArchivedEventSummary, EventState } from './eventStore';
 
 /**
@@ -38,9 +34,6 @@ export interface EventFinish {
   player: Player;
   /** 1 for the winner. Null only if a bracket somehow never settled them. */
   place: number | null;
-  /** Matches won, counted the way the event shows them: a Swiss bye is a win
-   *  in the W-D-L record, a bracket bye isn't a match at all. */
-  wins: number;
 }
 
 /** Leaderboard points for finishing `place` in an event of `fieldSize`. */
@@ -58,38 +51,6 @@ export function placementPoints(
   return scoring.participationPoints;
 }
 
-function singleElimWins(
-  bracket: SingleEliminationBracket,
-): Map<string, number> {
-  const wins = new Map<string, number>();
-  for (const round of bracket.rounds) {
-    for (const m of round) {
-      if (m.winnerId && m.p1Id && m.p2Id) {
-        wins.set(m.winnerId, (wins.get(m.winnerId) ?? 0) + 1);
-      }
-    }
-  }
-  return wins;
-}
-
-function doubleElimWins(
-  bracket: DoubleEliminationBracket,
-): Map<string, number> {
-  const matches = [
-    ...bracket.wbRounds.flat(),
-    ...bracket.lbRounds.flatMap((r) => r.matches),
-    bracket.grandFinal,
-  ];
-  if (bracket.grandFinalReset.active) matches.push(bracket.grandFinalReset);
-  const wins = new Map<string, number>();
-  for (const m of matches) {
-    if (m.winnerId && m.p1Id && m.p2Id) {
-      wins.set(m.winnerId, (wins.get(m.winnerId) ?? 0) + 1);
-    }
-  }
-  return wins;
-}
-
 /** Where everyone finished in one event, or null when it doesn't count
  *  towards the leaderboard (cancelled, or never finished). */
 export function eventFinishes(state: EventState): EventFinish[] | null {
@@ -98,25 +59,18 @@ export function eventFinishes(state: EventState): EventFinish[] | null {
 
   if (state.mode === 'single' || state.mode === 'double') {
     let placings;
-    let wins;
     if (state.mode === 'single') {
       if (!state.singleBracket) return null;
       placings = singleEliminationPlacings(state.singleBracket);
-      wins = singleElimWins(state.singleBracket);
     } else {
       if (!state.doubleBracket) return null;
       placings = doubleEliminationPlacings(state.doubleBracket);
-      wins = doubleElimWins(state.doubleBracket);
     }
     const finishes: EventFinish[] = [];
     for (const p of placings) {
       const player = playerMap.get(p.playerId);
       if (player === undefined) continue;
-      finishes.push({
-        player,
-        place: p.place,
-        wins: wins.get(p.playerId) ?? 0,
-      });
+      finishes.push({ player, place: p.place });
     }
     return finishes;
   }
@@ -135,7 +89,7 @@ export function eventFinishes(state: EventState): EventFinish[] | null {
   for (const row of standings) {
     const player = playerMap.get(row.id);
     if (player === undefined) continue;
-    finishes.push({ player, place: row.rank, wins: row.wins });
+    finishes.push({ player, place: row.rank });
   }
   return finishes;
 }
@@ -155,7 +109,6 @@ export interface LeaderboardRow {
   deckPokemon2?: string;
   points: number;
   events: number;
-  wins: number;
   gold: number;
   silver: number;
   bronze: number;
@@ -163,14 +116,12 @@ export interface LeaderboardRow {
   rank: number;
 }
 
-/** A leaderboard season. Calendar quarters for now; change `seasonOf` to
- *  re-cut them (and the toggle follows). */
+/** A leaderboard season: one calendar month. Change `seasonOf` to re-cut
+ *  them (and the toggle follows). */
 export interface Season {
   key: string;
   label: string;
 }
-
-const SEASON_LABELS = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'];
 
 /** The season an event belongs to, read from its date in the viewer's own
  *  timezone (the same day the archive prints). Null for a bad timestamp. */
@@ -178,10 +129,11 @@ export function seasonOf(iso: string): Season | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   const year = date.getFullYear();
-  const quarter = Math.floor(date.getMonth() / 3);
+  const month = date.getMonth();
   return {
-    key: `${year}-Q${quarter + 1}`,
-    label: `${SEASON_LABELS[quarter]} ${year}`,
+    // Zero-padded so keys sort by date as plain strings.
+    key: `${year}-${String(month + 1).padStart(2, '0')}`,
+    label: `${MONTH_NAMES[month]} ${year}`,
   };
 }
 
@@ -196,14 +148,14 @@ export function seasonsOf(events: ArchivedEventSummary[]): Season[] {
   return [...byKey.values()].sort((a, b) => b.key.localeCompare(a.key));
 }
 
-/** Orders two rows best-first on everything that decides a place. */
+/** Orders two rows best-first on everything that decides a place: points,
+ *  then the best finishes. Match wins don't count, only where people placed. */
 function compareRows(a: LeaderboardRow, b: LeaderboardRow): number {
   return (
     b.points - a.points ||
     b.gold - a.gold ||
     b.silver - a.silver ||
-    b.bronze - a.bronze ||
-    b.wins - a.wins
+    b.bronze - a.bronze
   );
 }
 
@@ -246,7 +198,6 @@ export function buildLeaderboard(
           name: '',
           points: 0,
           events: 0,
-          wins: 0,
           gold: 0,
           silver: 0,
           bronze: 0,
@@ -261,7 +212,6 @@ export function buildLeaderboard(
       }
       row.points += placementPoints(f.place, ev.state.players.length);
       row.events += 1;
-      row.wins += f.wins;
       if (f.place === 1) row.gold += 1;
       if (f.place === 2) row.silver += 1;
       if (f.place === 3) row.bronze += 1;
