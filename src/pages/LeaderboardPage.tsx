@@ -3,6 +3,8 @@ import { listArchivedEvents } from '../lib/eventStore';
 import type { ArchivedEventSummary } from '../lib/eventStore';
 import {
   LEADERBOARD_SCORING,
+  LEADERBOARD_SIZE,
+  topRows,
   buildLeaderboard,
   scoringSummary,
   seasonsOf,
@@ -153,10 +155,16 @@ export default function LeaderboardPage() {
       </div>
     );
   } else {
+    const shown = topRows(rows);
     body = (
       <>
         <Podium rows={rows} />
-        <LeaderboardList rows={rows} />
+        <LeaderboardList rows={shown} />
+        {shown.length < rows.length && (
+          <p className="tk-lb-more">
+            Showing the top {LEADERBOARD_SIZE} of {rows.length} players.
+          </p>
+        )}
       </>
     );
   }

@@ -29,6 +29,18 @@ export const LEADERBOARD_SCORING = {
   participationPoints: 1,
 } as const;
 
+/** How many places the leaderboard lists. Players tied for the last place
+ *  shown all make it, so the list can run a little longer than this. */
+export const LEADERBOARD_SIZE = 20;
+
+/** The rows that make the cut: everyone placed `size` or better. */
+export function topRows(
+  rows: LeaderboardRow[],
+  size: number = LEADERBOARD_SIZE,
+): LeaderboardRow[] {
+  return rows.filter((row) => row.rank <= size);
+}
+
 /** One player's finish in one finished event. */
 export interface EventFinish {
   player: Player;

@@ -14,6 +14,7 @@ import {
   scoringSummary,
   seasonOf,
   seasonsOf,
+  topRows,
 } from './leaderboard';
 
 function players(...names: string[]): Player[] {
@@ -167,6 +168,17 @@ describe('buildLeaderboard', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].events).toBe(1);
     expect(rows[0].points).toBe(10);
+  });
+});
+
+describe('topRows', () => {
+  it('keeps everyone tied for the last place shown', () => {
+    const rows = buildLeaderboard([
+      swissEvent(['A', 'B', 'C', 'D'], '2026-10-01T10:00:00Z'),
+    ]);
+    // A and C won (1st), B and D lost (3rd).
+    expect(topRows(rows, 1).map((r) => r.key)).toEqual(['a', 'c']);
+    expect(topRows(rows, 3)).toHaveLength(4);
   });
 });
 
