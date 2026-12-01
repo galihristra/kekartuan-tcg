@@ -248,10 +248,10 @@ describe('buildPlayerStats', () => {
     expect(stats.mostSuccessful && deckName(stats.mostSuccessful)).toBe(
       'Dragapult',
     );
-    // History runs newest first.
+    // Best win rate first; at 100% each, 3–0 goes above 1–0.
     expect(stats.decks.map(deckName)).toEqual([
-      'Grimmsnarl',
       'Dragapult',
+      'Grimmsnarl',
       'Alakazam / Dusknoir',
     ]);
   });

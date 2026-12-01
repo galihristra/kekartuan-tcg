@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { MONTH_NAMES, ordinal } from '../lib/playerResult';
 import type { LeaderboardRow } from '../lib/leaderboard';
 import {
@@ -17,6 +18,9 @@ interface PlayerStatsModalProps {
   /** "All-time" or the season's name, shown above the player's name. */
   periodLabel: string;
 }
+
+/** Decks listed before "Show all"; a regular can have a dozen. */
+const DECKS_SHOWN = 5;
 
 /** DeckSprites reads a deck off a player; a deck carries the same two fields. */
 function spritesOf(deck: DeckRecord) {
@@ -66,7 +70,15 @@ export default function PlayerStatsModal({
   stats,
   periodLabel,
 }: PlayerStatsModalProps) {
+  const [showAllDecks, setShowAllDecks] = useState(false);
   const skipped = stats.eventsWithoutDecks;
+  const hasMoreDecks = stats.decks.length > DECKS_SHOWN;
+  let shownDecks = stats.decks;
+  if (hasMoreDecks && !showAllDecks) {
+    shownDecks = stats.decks.slice(0, DECKS_SHOWN);
+  }
+  let toggleLabel = `Show all ${stats.decks.length} decks`;
+  if (showAllDecks) toggleLabel = 'Show less';
   return (
     <Modal
       open
@@ -114,7 +126,7 @@ export default function PlayerStatsModal({
         <div className="tk-perf-empty">No decks recorded yet.</div>
       ) : (
         <ul className="tk-pstats-decks">
-          {stats.decks.map((deck) => (
+          {shownDecks.map((deck) => (
             <li key={deck.key} className="tk-pstats-deck">
               <span className="tk-pstats-deck-sprites">
                 <DeckSprites player={spritesOf(deck)} size="xs" />
@@ -135,6 +147,15 @@ export default function PlayerStatsModal({
             </li>
           ))}
         </ul>
+      )}
+      {hasMoreDecks && (
+        <button
+          type="button"
+          className="tk-btn ghost tk-pstats-toggle"
+          onClick={() => setShowAllDecks(!showAllDecks)}
+        >
+          {toggleLabel}
+        </button>
       )}
 
       <p className="tk-pstats-note">

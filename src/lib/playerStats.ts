@@ -28,7 +28,8 @@ export interface PlayerStats {
   /** Every finished event, whether or not decks were entered in it. */
   overall: MatchRecord;
   events: number;
-  /** Only events where every player has a deck entered, most recent first. */
+  /** Only events where every player has a deck entered, best win rate first
+   *  (see `byWinRate`). */
   decks: DeckRecord[];
   /** Events in `overall` that `decks` leaves out. */
   eventsWithoutDecks: number;
@@ -174,6 +175,18 @@ function matchCount(record: MatchRecord): number {
   return record.wins + record.losses + record.draws;
 }
 
+/** Best win rate first. Level decks go by more matches played, then the one
+ *  played most recently. */
+export function byWinRate(a: DeckRecord, b: DeckRecord): number {
+  const rateA = winRate(a) ?? -1;
+  const rateB = winRate(b) ?? -1;
+  return (
+    rateB - rateA ||
+    matchCount(b) - matchCount(a) ||
+    b.lastPlayed.localeCompare(a.lastPlayed)
+  );
+}
+
 /** More events first; a tie goes to the deck played most recently. */
 function pickMostPlayed(decks: DeckRecord[]): DeckRecord | undefined {
   let best: DeckRecord | undefined;
@@ -272,9 +285,7 @@ export function buildPlayerStats(
     add(deck, record);
   }
 
-  stats.decks = [...decks.values()].sort((a, b) =>
-    b.lastPlayed.localeCompare(a.lastPlayed),
-  );
+  stats.decks = [...decks.values()].sort(byWinRate);
   stats.mostPlayed = pickMostPlayed(stats.decks);
   stats.mostSuccessful = pickMostSuccessful(stats.decks);
   return stats;
