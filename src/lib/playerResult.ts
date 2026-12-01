@@ -157,7 +157,7 @@ export function statGlossary(
     .map((s) => ({ label: s.label, text: STAT_EXPLANATIONS[s.label] }));
 }
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
   'Jan',
   'Feb',
   'Mar',
