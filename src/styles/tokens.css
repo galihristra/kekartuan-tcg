@@ -2046,11 +2046,44 @@ html[data-theme='light'] .tk-root {
   --silver: #9099a6;
   --bronze: #b06f3c;
 }
-.tk-lb-periods {
-  margin-bottom: 4px;
+/* The period picker, right of the title. 16px text so iOS doesn't zoom the
+   page in when it's tapped; the native arrow is swapped for a chevron that
+   follows the theme. */
+.tk-lb-period {
+  position: relative;
+  display: inline-flex;
 }
-.tk-lb-periods .tk-tab {
-  white-space: nowrap;
+.tk-lb-period select {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 32px 6px 12px;
+  cursor: pointer;
+}
+.tk-lb-period select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.tk-lb-period::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 /* 2nd, 1st, 3rd side by side, standing on blocks of falling height. Columns
    are equal thirds so the winner stays centred whatever the names are. */

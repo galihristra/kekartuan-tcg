@@ -212,19 +212,22 @@ export default function LeaderboardPage() {
     <div className="tk-panel tk-lb">
       <div className="tk-roundbar">
         <div className="tk-roundlabel">Leaderboard</div>
-      </div>
-      <div className="tk-tabs tk-lb-periods" role="tablist">
-        {[{ key: ALL_TIME, label: 'All-time' }, ...seasons].map((s) => (
-          <button
-            key={s.key}
-            role="tab"
-            aria-selected={period === s.key}
-            className={`tk-tab ${period === s.key ? 'active' : ''}`}
-            onClick={() => setPeriod(s.key)}
+        {/* A native select: a month per option keeps growing, and a phone
+            opens its own picker for it. */}
+        <span className="tk-lb-period">
+          <select
+            aria-label="Period"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
           >
-            {s.label}
-          </button>
-        ))}
+            <option value={ALL_TIME}>All-time</option>
+            {seasons.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </span>
       </div>
       {body}
       <p className="tk-lb-scoring">
