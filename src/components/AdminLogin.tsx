@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { useScrollLock } from '../hooks/useScrollLock';
+import type { Theme } from '../hooks/useTheme';
 import {
   signInWithGoogle,
+  signInWithGoogleIdToken,
   signInWithPassword,
   signOut,
   type AppRole,
 } from '../lib/auth';
+import GoogleSignInButton from './GoogleSignInButton';
 import ManageAccessModal from './ManageAccessModal';
 
 type Status = 'idle' | 'signing-in' | 'error';
@@ -15,6 +18,8 @@ interface AdminLoginProps {
   userSession: Session | null;
   role: AppRole | null;
   roleLoading: boolean;
+  /** Picks the Google button's light or dark look. */
+  theme: Theme;
 }
 
 const ROLE_LABEL: Record<AppRole, string> = {
@@ -26,6 +31,7 @@ export default function AdminLogin({
   userSession,
   role,
   roleLoading,
+  theme,
 }: AdminLoginProps) {
   const [open, setOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -33,6 +39,7 @@ export default function AdminLogin({
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const [googleBusyLabel, setGoogleBusyLabel] = useState('Signing in…');
   const [manageOpen, setManageOpen] = useState(false);
   const signedIn = !!userSession;
   // A successful sign-in swaps this component over to the signed-in badge, so
@@ -59,7 +66,25 @@ export default function AdminLogin({
     setErrorMsg(e instanceof Error ? e.message : String(e));
   };
 
-  const google = async () => {
+  // Google Identity Services path: the button or One Tap hands over an ID
+  // token without leaving the page. On success the parent's auth listener
+  // picks up the session and this component swaps to the signed-in badge.
+  const googleToken = async (token: string, rawNonce: string) => {
+    setShowPassword(false);
+    setGoogleBusyLabel('Signing in…');
+    setStatus('signing-in');
+    setErrorMsg('');
+    try {
+      await signInWithGoogleIdToken(token, rawNonce);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  // Fallback when GIS isn't available (no client ID, or the script didn't
+  // load).
+  const googleRedirect = async () => {
+    setGoogleBusyLabel('Redirecting…');
     setStatus('signing-in');
     try {
       // On success the browser leaves for Google; the session arrives when it
@@ -127,16 +152,13 @@ export default function AdminLogin({
         <div className="tk-modal-backdrop" onClick={close}>
           <div className="tk-modal" onClick={(e) => e.stopPropagation()}>
             <h3 className="tk-section-title">Organizer sign in</h3>
-            <button
-              type="button"
-              className="tk-btn tk-btn--block"
-              onClick={google}
-              disabled={status === 'signing-in'}
-            >
-              {status === 'signing-in' && !showPassword
-                ? 'Redirecting…'
-                : 'Continue with Google'}
-            </button>
+            <GoogleSignInButton
+              theme={theme}
+              onCredential={googleToken}
+              onRedirectFallback={googleRedirect}
+              busy={status === 'signing-in' && !showPassword}
+              busyLabel={googleBusyLabel}
+            />
             <p className="tk-hint tk-signin-note">
               Anyone can sign in, but only accounts an admin has added can edit
               events.

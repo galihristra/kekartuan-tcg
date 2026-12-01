@@ -97,6 +97,7 @@ Supabase project and two env vars.
    ```
    VITE_SUPABASE_URL=https://xxxx.supabase.co
    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   VITE_GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com  # optional, see Organizer sign-in
    ```
 3. Run [`supabase/schema.sql`](./supabase/schema.sql) once in the Supabase
    SQL editor. It creates the `events`, `event_photos` and `registrations`
@@ -107,8 +108,16 @@ Each event is a row in `events`, with the live tournament (players, matches,
 rounds, brackets) stored as a single JSONB `state` blob and auto-saved after
 every change.
 
-**Deploy (Vercel):** import the repo and set the same two env vars in the
-Vercel project settings. `vercel.json` rewrites every path to `index.html` so
+**Deploy (Vercel):** import the repo and set these env vars in the Vercel
+project settings:
+
+| Variable                        | Value                                                    |
+| ------------------------------- | -------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | Supabase Project URL                                     |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key                                 |
+| `VITE_GOOGLE_CLIENT_ID`         | Google OAuth web client ID (public; see sign-in below)  |
+
+`VITE_*` values are baked in at build time, so redeploy after changing them. `vercel.json` rewrites every path to `index.html` so
 client-side routes like `/event/<slug>` load directly.
 
 ## Organizer sign-in & roles (Supabase Auth)
@@ -123,7 +132,14 @@ needs a **role**, granted per email in the `public.user_roles` table:
 | `admin`     | everything an organizer can, plus **Manage access**  |
 
 Organizers sign in with **Google** (no auth emails are sent, so Supabase's
-free-tier email rate limit doesn't apply). Anyone can sign in, but an account
+free-tier email rate limit doesn't apply). The sign-in dialog shows Google's
+own **Sign in with Google** button and offers **One Tap**, via Google Identity
+Services. Google then names this site, not the Supabase project's domain, and
+sign-in happens without leaving the page: the ID token goes to
+`supabase.auth.signInWithIdToken` with a nonce. The Google script loads only
+when the dialog opens. If `VITE_GOOGLE_CLIENT_ID` isn't set, or the script
+can't load (blocked or offline), the dialog falls back to the full-page OAuth
+redirect. Anyone can sign in, but an account
 whose email isn't in `user_roles` gets exactly what an anonymous visitor gets.
 The legacy shared email + password account still works from the sign-in dialog
 ("Use email & password").
@@ -136,15 +152,24 @@ confirms it for Google sign-ins.
 ### One-time setup
 
 1. **Google Cloud Console → APIs & Services → Credentials → Create OAuth client
-   ID** (type: Web application). Authorized redirect URI:
-   `https://<project-ref>.supabase.co/auth/v1/callback` (shown on Supabase's
-   Google provider page). Configure the OAuth consent screen if asked.
+   ID** (type: Web application). Configure the OAuth consent screen if asked.
+   - **Authorized JavaScript origins:** every origin the app runs on, e.g.
+     `https://<your-domain>`, any Vercel preview domains you sign in from, and
+     `http://localhost:5173` for local dev. Google's button and One Tap refuse
+     to work on an origin that isn't listed. Origins are scheme + host + port,
+     no path or trailing slash.
+   - **Authorized redirect URI:**
+     `https://<project-ref>.supabase.co/auth/v1/callback` (shown on Supabase's
+     Google provider page), used by the redirect fallback.
+   - Put the client ID in `VITE_GOOGLE_CLIENT_ID` (`.env.local` and Vercel).
+     It's public, not a secret.
 2. **Supabase → Authentication → Sign In / Providers → Google**: enable it and
    paste the client ID and secret.
 3. **Supabase → Authentication → URL Configuration**: set **Site URL** to the
    production URL and add **Redirect URLs** for every origin the app runs on,
-   e.g. `https://<your-domain>/**` and `http://localhost:5173/**`. Sign-in
-   returns to the page it started from, so the `/**` wildcard matters.
+   e.g. `https://<your-domain>/**` and `http://localhost:5173/**`. The redirect
+   fallback returns to the page it started from, so the `/**` wildcard
+   matters.
 4. Run `supabase/schema.sql` in the SQL Editor, **before** allowing sign-ups
    (until it runs, any signed-in account can edit). The new policies take
    effect immediately, so make sure an admin exists straight away:
@@ -243,6 +268,7 @@ src/
     supabase.ts                 # Supabase client (reads env vars)
     eventStore.ts               # load / save / archive events, slugs, registrations, photos
     auth.ts                     # Google / password sign-in, session, current role
+    googleIdentity.ts           # Google Identity Services loader and nonce
     roles.ts                    # admin-only role grants (Manage access)
     playerResult.ts             # result-modal stats and glossary
     shareImage.ts               # share-sheet / download / copy fallback rules
