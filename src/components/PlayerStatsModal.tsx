@@ -5,7 +5,7 @@ import {
   deckName,
   formatRecord,
   formatWinRate,
-  MIN_MATCHES_FOR_BEST,
+  MIN_EVENTS_FOR_BEST,
 } from '../lib/playerStats';
 import type { DeckRecord, PlayerStats } from '../lib/playerStats';
 import DeckSprites from './DeckSprites';
@@ -160,8 +160,8 @@ export default function PlayerStatsModal({
 
       <p className="tk-pstats-note">
         Win rate is wins out of all matches; a draw isn't a win and a double
-        loss is a loss. Byes and drop forfeits don't count. Most successful
-        prefers decks with {MIN_MATCHES_FOR_BEST}+ matches.
+        loss is a loss. Byes and drop forfeits don't count. Most successful only
+        counts decks played in {MIN_EVENTS_FOR_BEST}+ events.
         {skipped > 0 &&
           ` Deck stats leave out ${plural(skipped, 'event')} where not every deck was entered.`}
       </p>

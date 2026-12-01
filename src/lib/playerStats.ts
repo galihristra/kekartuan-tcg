@@ -37,10 +37,11 @@ export interface PlayerStats {
   mostSuccessful?: DeckRecord;
 }
 
-/** A deck needs this many matches before it can be "most successful", so one
- *  lucky win doesn't beat a deck that went 6–2. A player with no deck that
- *  far along still gets their best one. */
-export const MIN_MATCHES_FOR_BEST = 3;
+/** A deck needs to have been played in this many events before it can be
+ *  "most successful", so one good night (a single 3–0) doesn't beat a deck
+ *  that kept winning. A player with no deck that far along still gets their
+ *  best one. */
+export const MIN_EVENTS_FOR_BEST = 2;
 
 /** Wins over every match played, draws counting as not-a-win. Null with no
  *  matches, where there's no rate to show. */
@@ -202,10 +203,10 @@ function pickMostPlayed(decks: DeckRecord[]): DeckRecord | undefined {
   return best;
 }
 
-/** Best win rate among decks with enough matches (all decks if none have),
- *  then more wins, then the most recent. */
+/** Best win rate among decks played in enough events (all decks if none
+ *  have), then more wins, then the most recent. */
 function pickMostSuccessful(decks: DeckRecord[]): DeckRecord | undefined {
-  const seasoned = decks.filter((d) => matchCount(d) >= MIN_MATCHES_FOR_BEST);
+  const seasoned = decks.filter((d) => d.events >= MIN_EVENTS_FOR_BEST);
   const pool = seasoned.length > 0 ? seasoned : decks;
   let best: DeckRecord | undefined;
   let bestRate = -1;

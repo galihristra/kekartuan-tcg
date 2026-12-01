@@ -220,25 +220,27 @@ describe('buildPlayerStats', () => {
       player('me', 'Arkan', d1, d2),
       player('x', 'X', GRIMMSNARL),
     ];
+    const twoOne = [
+      match('me', 'x', 1, 'p1'),
+      match('me', 'x', 2, 'p1'),
+      match('me', 'x', 3, 'p2'),
+    ];
     const events = [
-      // Alakazam: played twice, 2–2.
-      event('2026-09-01T10:00:00Z', decks(ALAKAZAM, DUSKNOIR), [
-        match('me', 'x', 1, 'p1'),
-        match('me', 'x', 2, 'p2'),
-      ]),
-      event('2026-09-08T10:00:00Z', decks(ALAKAZAM, DUSKNOIR), [
-        match('me', 'x', 1, 'p1'),
-        match('me', 'x', 2, 'p2'),
-      ]),
-      // Dragapult: once, 3–0.
-      event('2026-09-15T10:00:00Z', decks(DRAGAPULT), [
+      // Alakazam: three events, 3–3.
+      ...['01', '02', '03'].map((day) =>
+        event(`2026-09-${day}T10:00:00Z`, decks(ALAKAZAM, DUSKNOIR), [
+          match('me', 'x', 1, 'p1'),
+          match('me', 'x', 2, 'p2'),
+        ]),
+      ),
+      // Dragapult: two events, 4–2.
+      event('2026-09-10T10:00:00Z', decks(DRAGAPULT), twoOne),
+      event('2026-09-11T10:00:00Z', decks(DRAGAPULT), twoOne),
+      // Grimmsnarl: one event, 3–0. Best rate, but a single event.
+      event('2026-09-22T10:00:00Z', decks(GRIMMSNARL), [
         match('me', 'x', 1, 'p1'),
         match('me', 'x', 2, 'p1'),
         match('me', 'x', 3, 'p1'),
-      ]),
-      // Grimmsnarl: once, 1–0, too few matches to be the best.
-      event('2026-09-22T10:00:00Z', decks(GRIMMSNARL), [
-        match('me', 'x', 1, 'p1'),
       ]),
     ];
     const stats = buildPlayerStats(events, 'arkan');
@@ -248,11 +250,30 @@ describe('buildPlayerStats', () => {
     expect(stats.mostSuccessful && deckName(stats.mostSuccessful)).toBe(
       'Dragapult',
     );
-    // Best win rate first; at 100% each, 3–0 goes above 1–0.
+    // The list itself is just best win rate first.
     expect(stats.decks.map(deckName)).toEqual([
-      'Dragapult',
       'Grimmsnarl',
+      'Dragapult',
       'Alakazam / Dusknoir',
     ]);
+  });
+
+  it('falls back to every deck when none was played twice', () => {
+    const events = [
+      event(
+        '2026-09-01T10:00:00Z',
+        [player('me', 'Arkan', DRAGAPULT), player('x', 'X', GRIMMSNARL)],
+        [match('me', 'x', 1, 'p1')],
+      ),
+      event(
+        '2026-09-08T10:00:00Z',
+        [player('me', 'Arkan', GRIMMSNARL), player('x', 'X', GRIMMSNARL)],
+        [match('me', 'x', 1, 'p2')],
+      ),
+    ];
+    const stats = buildPlayerStats(events, 'arkan');
+    expect(stats.mostSuccessful && deckName(stats.mostSuccessful)).toBe(
+      'Dragapult',
+    );
   });
 });
