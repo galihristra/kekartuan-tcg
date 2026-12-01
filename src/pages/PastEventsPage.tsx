@@ -6,6 +6,17 @@ import type { ArchivedEventSummary } from '../lib/eventStore';
 
 const PAGE_SIZE = 10;
 
+type StatusFilter = 'all' | 'finished' | 'cancelled';
+const STATUS_OPTIONS: [StatusFilter, string][] = [
+  ['all', 'All'],
+  ['finished', 'Finished'],
+  ['cancelled', 'Cancelled'],
+];
+
+function parseStatus(v: string | null): StatusFilter {
+  return v === 'finished' || v === 'cancelled' ? v : 'all';
+}
+
 type ArchiveRow = {
   ev: ArchivedEventSummary;
   champion: string;
@@ -38,6 +49,7 @@ export default function PastEventsPage() {
   // lands on the same page of results.
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
+  const status = parseStatus(params.get('status'));
   const requestedPage = Number(params.get('page')) || 1;
 
   useEffect(() => {
@@ -51,23 +63,43 @@ export default function PastEventsPage() {
 
   const rows = useMemo(() => (archived ?? []).map(toRow), [archived]);
 
+  const statusCounts = useMemo(() => {
+    const finished = rows.filter((r) => r.ev.state.eventFinished).length;
+    return {
+      all: rows.length,
+      finished,
+      cancelled: rows.length - finished,
+    };
+  }, [rows]);
+
   const filtered = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (terms.length === 0) return rows;
-    return rows.filter((r) => terms.every((t) => r.haystack.includes(t)));
-  }, [rows, query]);
+    return rows.filter(
+      (r) =>
+        (status === 'all' ||
+          (status === 'finished') === r.ev.state.eventFinished) &&
+        terms.every((t) => r.haystack.includes(t)),
+    );
+  }, [rows, query, status]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, requestedPage), pageCount);
   const start = (page - 1) * PAGE_SIZE;
   const visible = filtered.slice(start, start + PAGE_SIZE);
 
-  const update = (next: { q?: string; page?: number }) => {
+  const update = (next: {
+    q?: string;
+    status?: StatusFilter;
+    page?: number;
+  }) => {
     const p = new URLSearchParams(params);
     const q = next.q ?? query;
+    const st = next.status ?? status;
     const pg = next.page ?? page;
     if (q) p.set('q', q);
     else p.delete('q');
+    if (st !== 'all') p.set('status', st);
+    else p.delete('status');
     if (pg > 1) p.set('page', String(pg));
     else p.delete('page');
     // Typing shouldn't flood the history; page jumps should be undoable.
@@ -96,6 +128,22 @@ export default function PastEventsPage() {
         </div>
       ) : (
         <>
+          <div
+            className="tk-segmented"
+            role="group"
+            aria-label="Filter by result"
+          >
+            {STATUS_OPTIONS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={status === value}
+                onClick={() => update({ status: value, page: 1 })}
+              >
+                {label} <span>{statusCounts[value]}</span>
+              </button>
+            ))}
+          </div>
           <div className="tk-archive-search">
             <input
               type="search"
@@ -113,7 +161,9 @@ export default function PastEventsPage() {
 
           {filtered.length === 0 ? (
             <div className="tk-empty tk-empty--spaced">
-              No past events match “{query}”.
+              {query
+                ? `No ${status === 'all' ? 'past' : status} events match “${query}”.`
+                : `No ${status} events.`}
             </div>
           ) : (
             <div className="tk-archive-list">

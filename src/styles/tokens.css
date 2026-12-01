@@ -1132,6 +1132,40 @@ a.tk-btn {
   color: var(--muted);
   margin-top: 3px;
 }
+.tk-segmented {
+  display: inline-flex;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.tk-segmented button {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 13px;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.tk-segmented button + button {
+  border-left: 1px solid var(--border);
+}
+.tk-segmented button span {
+  opacity: 0.7;
+  margin-left: 2px;
+}
+.tk-segmented button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #1a1400;
+}
+.tk-segmented button:focus-visible {
+  outline: 2px solid var(--gold-dim);
+  outline-offset: -2px;
+}
 .tk-archive-search {
   display: flex;
   flex-wrap: wrap;
