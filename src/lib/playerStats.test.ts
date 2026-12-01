@@ -258,7 +258,7 @@ describe('buildPlayerStats', () => {
     ]);
   });
 
-  it('falls back to every deck when none was played twice', () => {
+  it('falls back to every winning deck when none has enough matches', () => {
     const events = [
       event(
         '2026-09-01T10:00:00Z',
@@ -274,6 +274,38 @@ describe('buildPlayerStats', () => {
     const stats = buildPlayerStats(events, 'arkan');
     expect(stats.mostSuccessful && deckName(stats.mostSuccessful)).toBe(
       'Dragapult',
+    );
+  });
+
+  it('never calls a losing deck the most successful', () => {
+    const lost = [
+      match('me', 'x', 1, 'p2'),
+      match('me', 'x', 2, 'p2'),
+      match('me', 'x', 3, 'p2'),
+    ];
+    const decks = (d1: string) => [
+      player('me', 'Zed', d1),
+      player('x', 'X', GRIMMSNARL),
+    ];
+    // 0–6 over two events: plenty of matches, no wins.
+    const losing = [
+      event('2026-08-01T10:00:00Z', decks(DRAGAPULT), lost),
+      event('2026-08-08T10:00:00Z', decks(DRAGAPULT), lost),
+    ];
+    expect(buildPlayerStats(losing, 'zed').mostSuccessful).toBeUndefined();
+
+    // A 2–1 deck is still a winning one, even short of 5 matches.
+    const withWinner = [
+      ...losing,
+      event('2026-08-15T10:00:00Z', decks(ALAKAZAM), [
+        match('me', 'x', 1, 'p1'),
+        match('me', 'x', 2, 'p1'),
+        match('me', 'x', 3, 'p2'),
+      ]),
+    ];
+    const stats = buildPlayerStats(withWinner, 'zed');
+    expect(stats.mostSuccessful && deckName(stats.mostSuccessful)).toBe(
+      'Alakazam',
     );
   });
 });

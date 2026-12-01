@@ -37,11 +37,15 @@ export interface PlayerStats {
   mostSuccessful?: DeckRecord;
 }
 
-/** A deck needs to have been played in this many events before it can be
- *  "most successful", so one good night (a single 3–0) doesn't beat a deck
- *  that kept winning. A player with no deck that far along still gets their
- *  best one. */
-export const MIN_EVENTS_FOR_BEST = 2;
+/** "Most successful" prefers decks with at least this many matches, so one
+ *  good night (a single 3–0) doesn't beat a deck that went 7–4. Matches, not
+ *  events: one league night is 15 rounds, one casual is 3. */
+export const MIN_MATCHES_FOR_BEST = 5;
+
+/** …and only a deck that wins at least this share of its matches counts as
+ *  successful at all, so a 0–5 deck never shows up just for being the only
+ *  one played often enough. */
+export const MIN_RATE_FOR_BEST = 0.5;
 
 /** Wins over every match played, draws counting as not-a-win. Null with no
  *  matches, where there's no rate to show. */
@@ -203,14 +207,20 @@ function pickMostPlayed(decks: DeckRecord[]): DeckRecord | undefined {
   return best;
 }
 
-/** Best win rate among decks played in enough events (all decks if none
- *  have), then more wins, then the most recent. */
+/** The best winning deck (50%+): among those with enough matches if any,
+ *  otherwise among all of them. Undefined when no deck wins half its
+ *  matches. */
 function pickMostSuccessful(decks: DeckRecord[]): DeckRecord | undefined {
-  const seasoned = decks.filter((d) => d.events >= MIN_EVENTS_FOR_BEST);
-  const pool = seasoned.length > 0 ? seasoned : decks;
+  const winning = decks.filter((d) => (winRate(d) ?? 0) >= MIN_RATE_FOR_BEST);
+  const seasoned = winning.filter((d) => matchCount(d) >= MIN_MATCHES_FOR_BEST);
+  return bestByWinRate(seasoned) ?? bestByWinRate(winning);
+}
+
+/** Best win rate, then more wins, then the most recent. */
+function bestByWinRate(decks: DeckRecord[]): DeckRecord | undefined {
   let best: DeckRecord | undefined;
   let bestRate = -1;
-  for (const deck of pool) {
+  for (const deck of decks) {
     const rate = winRate(deck);
     if (rate === null) continue;
     const better =

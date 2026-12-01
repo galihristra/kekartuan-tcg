@@ -2334,6 +2334,8 @@ button.tk-lb-row:focus-visible {
 }
 .tk-pstats-highlight-empty {
   color: var(--muted);
+  font-size: 13px;
+  margin: auto 0;
   padding: 12px 0;
 }
 .tk-pstats-deckname {

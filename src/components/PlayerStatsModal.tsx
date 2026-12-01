@@ -5,7 +5,7 @@ import {
   deckName,
   formatRecord,
   formatWinRate,
-  MIN_EVENTS_FOR_BEST,
+  MIN_MATCHES_FOR_BEST,
 } from '../lib/playerStats';
 import type { DeckRecord, PlayerStats } from '../lib/playerStats';
 import DeckSprites from './DeckSprites';
@@ -44,12 +44,21 @@ function monthOf(iso: string): string {
   return `${MONTH_NAMES[date.getMonth()].slice(0, 3)} ${date.getFullYear()}`;
 }
 
-function Highlight({ label, deck }: { label: string; deck?: DeckRecord }) {
+function Highlight({
+  label,
+  deck,
+  empty = '–',
+}: {
+  label: string;
+  deck?: DeckRecord;
+  /** Shown in place of a deck when there isn't one. */
+  empty?: string;
+}) {
   return (
     <div className="tk-pstats-highlight">
       <span className="tk-perf-stat-label">{label}</span>
       {deck === undefined ? (
-        <span className="tk-pstats-highlight-empty">–</span>
+        <span className="tk-pstats-highlight-empty">{empty}</span>
       ) : (
         <>
           <DeckSprites player={spritesOf(deck)} size="xs" />
@@ -118,7 +127,11 @@ export default function PlayerStatsModal({
 
       <div className="tk-pstats-highlights">
         <Highlight label="Most played" deck={stats.mostPlayed} />
-        <Highlight label="Most successful" deck={stats.mostSuccessful} />
+        <Highlight
+          label="Most successful"
+          deck={stats.mostSuccessful}
+          empty="No winning deck yet"
+        />
       </div>
 
       <h4 className="tk-perf-heading">Deck history</h4>
@@ -160,8 +173,9 @@ export default function PlayerStatsModal({
 
       <p className="tk-pstats-note">
         Win rate is wins out of all matches; a draw isn't a win and a double
-        loss is a loss. Byes and drop forfeits don't count. Most successful only
-        counts decks played in {MIN_EVENTS_FOR_BEST}+ events.
+        loss is a loss. Byes and drop forfeits don't count. Most successful is
+        the best deck winning at least half its matches, preferring ones with{' '}
+        {MIN_MATCHES_FOR_BEST}+ matches.
         {skipped > 0 &&
           ` Deck stats leave out ${plural(skipped, 'event')} where not every deck was entered.`}
       </p>
