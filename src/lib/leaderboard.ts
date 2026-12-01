@@ -116,7 +116,7 @@ export interface LeaderboardRow {
   key: string;
   /** The capitalization from their most recent event. */
   name: string;
-  /** Deck from the most recent event they had one recorded in. */
+  /** Their most-played deck (see `favoriteDeck`). */
   deckPokemon1?: string;
   deckPokemon2?: string;
   points: number;
@@ -179,11 +179,13 @@ export function buildLeaderboard(
   events: ArchivedEventSummary[],
   seasonKey?: string,
 ): LeaderboardRow[] {
-  // Oldest first, so a later event's spelling and deck overwrite earlier ones.
+  // Oldest first, so a later event's spelling overwrites earlier ones and the
+  // last deck recorded in `decks` is the most recent.
   const ordered = [...events].sort((a, b) =>
     a.created_at.localeCompare(b.created_at),
   );
   const rows = new Map<string, LeaderboardRow>();
+  const decks = new Map<string, DeckUse[]>();
 
   for (const ev of ordered) {
     if (seasonKey !== undefined && seasonOf(ev.created_at)?.key !== seasonKey) {
@@ -219,8 +221,12 @@ export function buildLeaderboard(
       }
       row.name = f.player.name.trim();
       if (f.player.deckPokemon1 || f.player.deckPokemon2) {
-        row.deckPokemon1 = f.player.deckPokemon1;
-        row.deckPokemon2 = f.player.deckPokemon2;
+        const uses = decks.get(key) ?? [];
+        uses.push({
+          deckPokemon1: f.player.deckPokemon1,
+          deckPokemon2: f.player.deckPokemon2,
+        });
+        decks.set(key, uses);
       }
       row.points += placementPoints(f.place, ev.state.players.length);
       row.events += 1;
@@ -228,6 +234,12 @@ export function buildLeaderboard(
       if (f.place === 2) row.silver += 1;
       if (f.place === 3) row.bronze += 1;
     }
+  }
+
+  for (const [key, row] of rows) {
+    const deck = favoriteDeck(decks.get(key) ?? []);
+    row.deckPokemon1 = deck?.deckPokemon1;
+    row.deckPokemon2 = deck?.deckPokemon2;
   }
 
   const sorted = [...rows.values()].sort(
@@ -242,6 +254,42 @@ export function buildLeaderboard(
     }
   });
   return sorted;
+}
+
+interface DeckUse {
+  deckPokemon1?: string;
+  deckPokemon2?: string;
+}
+
+/** The same two Pokémon are one deck whichever slot each was entered in. */
+function deckKey(deck: DeckUse): string {
+  return [deck.deckPokemon1 ?? '', deck.deckPokemon2 ?? ''].sort().join('+');
+}
+
+/**
+ * The deck a player brought most often, from their decks oldest first. A tie
+ * goes to the one they played most recently, and that latest entry also
+ * decides which Pokémon shows first.
+ */
+export function favoriteDeck(uses: DeckUse[]): DeckUse | undefined {
+  const tally = new Map<string, { count: number; last: number }>();
+  uses.forEach((deck, i) => {
+    const key = deckKey(deck);
+    const count = (tally.get(key)?.count ?? 0) + 1;
+    tally.set(key, { count, last: i });
+  });
+  let best: { count: number; last: number } | undefined;
+  for (const entry of tally.values()) {
+    if (
+      best === undefined ||
+      entry.count > best.count ||
+      (entry.count === best.count && entry.last > best.last)
+    ) {
+      best = entry;
+    }
+  }
+  if (best === undefined) return undefined;
+  return uses[best.last];
 }
 
 function isBetterFinish(a: EventFinish, b: EventFinish): boolean {

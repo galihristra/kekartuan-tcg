@@ -13,6 +13,7 @@ import {
   playerKey,
   scoringSummary,
   seasonOf,
+  favoriteDeck,
   seasonsOf,
   topRows,
 } from './leaderboard';
@@ -135,12 +136,24 @@ describe('buildLeaderboard', () => {
     expect(rows[0].key).toBe('galih');
   });
 
-  it('keeps the most recent deck a player had recorded', () => {
-    const first = swissEvent(['Galih', 'Budi'], '2026-10-01T10:00:00Z');
-    first.state.players[0].deckPokemon1 = '25';
-    const second = swissEvent(['Galih', 'Budi'], '2026-10-08T10:00:00Z');
-    const rows = buildLeaderboard([second, first]);
-    expect(rows.find((r) => r.key === 'galih')!.deckPokemon1).toBe('25');
+  it('shows the deck a player brought most often', () => {
+    const withDeck = (date: string, d1: string, d2?: string) => {
+      const ev = swissEvent(['Galih', 'Budi'], date);
+      ev.state.players[0].deckPokemon1 = d1;
+      ev.state.players[0].deckPokemon2 = d2;
+      return ev;
+    };
+    const rows = buildLeaderboard([
+      withDeck('2026-10-01T10:00:00Z', '887', '164'),
+      // Same deck, slots swapped: still counts towards Dragapult/Noctowl.
+      withDeck('2026-10-08T10:00:00Z', '164', '887'),
+      withDeck('2026-10-15T10:00:00Z', '25'),
+      // No deck recorded: doesn't count for any deck.
+      swissEvent(['Galih', 'Budi'], '2026-10-22T10:00:00Z'),
+    ]);
+    const galih = rows.find((r) => r.key === 'galih')!;
+    expect(galih.deckPokemon1).toBe('164');
+    expect(galih.deckPokemon2).toBe('887');
   });
 
   it('filters by season', () => {
@@ -168,6 +181,18 @@ describe('buildLeaderboard', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].events).toBe(1);
     expect(rows[0].points).toBe(10);
+  });
+});
+
+describe('favoriteDeck', () => {
+  it('breaks a tie with the most recent deck', () => {
+    expect(
+      favoriteDeck([{ deckPokemon1: '25' }, { deckPokemon1: '6' }]),
+    ).toEqual({ deckPokemon1: '6' });
+  });
+
+  it('has no favorite without any deck', () => {
+    expect(favoriteDeck([])).toBeUndefined();
   });
 });
 
