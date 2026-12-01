@@ -196,8 +196,8 @@ export default function LeaderboardPage() {
     const shown = topRows(rows);
     body = (
       <>
-        <p className="tk-lb-hint">Tap a player to see their stats.</p>
         <Podium rows={rows} onSelect={selectRow} />
+        <p className="tk-lb-hint">Tap a player for their record and decks.</p>
         <LeaderboardList rows={shown} onSelect={selectRow} />
         {shown.length < rows.length && (
           <p className="tk-lb-more">

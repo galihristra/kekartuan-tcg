@@ -2378,5 +2378,5 @@ button.tk-lb-row:focus-visible {
   font-size: 13px;
   color: var(--muted);
   text-align: center;
-  margin: 12px 0 0;
+  margin: 0 0 8px;
 }
