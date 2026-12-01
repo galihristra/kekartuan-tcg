@@ -2373,3 +2373,10 @@ button.tk-lb-row:focus-visible {
   line-height: 1.5;
   margin: 14px 0 0;
 }
+/* Says the rows open something, since they look like plain boxes. */
+.tk-lb-hint {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  margin: 12px 0 0;
+}

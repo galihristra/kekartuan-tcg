@@ -196,6 +196,7 @@ export default function LeaderboardPage() {
     const shown = topRows(rows);
     body = (
       <>
+        <p className="tk-lb-hint">Tap a player to see their stats.</p>
         <Podium rows={rows} onSelect={selectRow} />
         <LeaderboardList rows={shown} onSelect={selectRow} />
         {shown.length < rows.length && (
@@ -230,8 +231,7 @@ export default function LeaderboardPage() {
         Points per event: {scoringSummary()}.{' '}
         {LEADERBOARD_SCORING.topCutNeedsBiggerField &&
           `Top ${LEADERBOARD_SCORING.topCutSize} counts in events of more than ${LEADERBOARD_SCORING.topCutSize} players. `}
-        Players are matched by name, ignoring capitals. Tap a player for their
-        stats.
+        Players are matched by name, ignoring capitals.
       </p>
       {selected !== undefined && stats !== null && (
         <PlayerStatsModal
