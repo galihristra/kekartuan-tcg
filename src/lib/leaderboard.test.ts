@@ -17,6 +17,7 @@ import {
   seasonsOf,
   topRows,
 } from './leaderboard';
+import { aliasMap } from './playerAliases';
 
 function players(...names: string[]): Player[] {
   return names.map((name, i) => ({ id: `p${i + 1}`, name }));
@@ -89,6 +90,29 @@ describe('placementPoints', () => {
 describe('playerKey', () => {
   it('ignores case and surrounding spaces', () => {
     expect(playerKey('  Galih ')).toBe(playerKey('galih'));
+  });
+
+  it('ignores an in-game handle in brackets', () => {
+    expect(playerKey('Galih (Mikazel18)')).toBe(playerKey('Galih'));
+    expect(playerKey('Arya Tav (LifeJouzu)')).toBe(playerKey('arya tav'));
+  });
+
+  it('keeps names that only share letters apart', () => {
+    expect(playerKey('Ika')).not.toBe(playerKey('Fika'));
+    expect(playerKey('Ade')).not.toBe(playerKey('Raden Astra'));
+    expect(playerKey('Naufal')).not.toBe(playerKey('Naufan'));
+  });
+
+  it('maps listed nicknames to one player', () => {
+    const aliases = aliasMap([['arya tav', 'arya tavaris', 'tavaris']]);
+    expect(playerKey('Tavaris', aliases)).toBe('arya tav');
+    expect(playerKey('Arya Tavaris ', aliases)).toBe('arya tav');
+    expect(playerKey('Arya Tav (LifeJouzu)', aliases)).toBe('arya tav');
+    expect(playerKey('Arya', aliases)).toBe('arya');
+  });
+
+  it('falls back to the whole name when it is only a handle', () => {
+    expect(playerKey('(Mikazel18)')).toBe('(mikazel18)');
   });
 });
 

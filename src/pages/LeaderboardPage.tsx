@@ -11,6 +11,8 @@ import {
 } from '../lib/leaderboard';
 import type { LeaderboardRow } from '../lib/leaderboard';
 import DeckSprites from '../components/DeckSprites';
+import PlayerStatsModal from '../components/PlayerStatsModal';
+import { buildPlayerStats } from '../lib/playerStats';
 
 const ALL_TIME = 'all';
 
@@ -61,7 +63,13 @@ const PODIUM_STEPS = [
 ] as const;
 
 /** The top three, 2nd–1st–3rd, on blocks of falling height. */
-function Podium({ rows }: { rows: LeaderboardRow[] }) {
+function Podium({
+  rows,
+  onSelect,
+}: {
+  rows: LeaderboardRow[];
+  onSelect: (row: LeaderboardRow) => void;
+}) {
   return (
     <div className="tk-podium">
       {PODIUM_STEPS.map(({ index, tier }) => {
@@ -71,11 +79,17 @@ function Podium({ rows }: { rows: LeaderboardRow[] }) {
         }
         return (
           <div key={tier} className={`tk-podium-col tk-podium-col--${tier}`}>
-            <div className="tk-podium-deck">
-              <DeckSprites player={deckOf(row)} />
-            </div>
-            <div className="tk-podium-name">{row.name}</div>
-            <div className="tk-podium-points tk-mono">{row.points} pts</div>
+            <button
+              type="button"
+              className="tk-podium-player"
+              onClick={() => onSelect(row)}
+            >
+              <span className="tk-podium-deck">
+                <DeckSprites player={deckOf(row)} />
+              </span>
+              <span className="tk-podium-name">{row.name}</span>
+              <span className="tk-podium-points tk-mono">{row.points} pts</span>
+            </button>
             <div className="tk-podium-block">
               <span className="tk-podium-rank">{row.rank}</span>
             </div>
@@ -86,31 +100,43 @@ function Podium({ rows }: { rows: LeaderboardRow[] }) {
   );
 }
 
-function LeaderboardList({ rows }: { rows: LeaderboardRow[] }) {
+function LeaderboardList({
+  rows,
+  onSelect,
+}: {
+  rows: LeaderboardRow[];
+  onSelect: (row: LeaderboardRow) => void;
+}) {
   return (
     <ol className="tk-lb-list">
       {rows.map((row, i) => {
         // Shared ranks print once, like the event standings do.
         const showsRank = i === 0 || rows[i - 1].rank !== row.rank;
         return (
-          <li key={row.key} className="tk-lb-row">
-            <span className="tk-lb-rank tk-mono">
-              {showsRank ? row.rank : ''}
-            </span>
-            <span className="tk-lb-deck">
-              <DeckSprites player={deckOf(row)} size="xs" />
-            </span>
-            <span className="tk-lb-who">
-              <span className="tk-lb-name">{row.name}</span>
-              <span className="tk-lb-meta">
-                {plural(row.events, 'event')}
-                <Medals row={row} />
+          <li key={row.key}>
+            <button
+              type="button"
+              className="tk-lb-row"
+              onClick={() => onSelect(row)}
+            >
+              <span className="tk-lb-rank tk-mono">
+                {showsRank ? row.rank : ''}
               </span>
-            </span>
-            <span className="tk-lb-points">
-              <span className="tk-mono">{row.points}</span>
-              <small>pts</small>
-            </span>
+              <span className="tk-lb-deck">
+                <DeckSprites player={deckOf(row)} size="xs" />
+              </span>
+              <span className="tk-lb-who">
+                <span className="tk-lb-name">{row.name}</span>
+                <span className="tk-lb-meta">
+                  {plural(row.events, 'event')}
+                  <Medals row={row} />
+                </span>
+              </span>
+              <span className="tk-lb-points">
+                <span className="tk-mono">{row.points}</span>
+                <small>pts</small>
+              </span>
+            </button>
           </li>
         );
       })}
@@ -123,6 +149,7 @@ export default function LeaderboardPage() {
   const [events, setEvents] = useState<ArchivedEventSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [period, setPeriod] = useState(ALL_TIME);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   useEffect(() => {
     listArchivedEvents()
@@ -138,6 +165,17 @@ export default function LeaderboardPage() {
     const seasonKey = period === ALL_TIME ? undefined : period;
     return buildLeaderboard(events ?? [], seasonKey);
   }, [events, period]);
+  // Kept as a key and looked up in the current rows, so the popup's rank and
+  // points always match the period on screen.
+  const selected = rows.find((row) => row.key === selectedKey);
+  const stats = useMemo(() => {
+    if (selectedKey === null) return null;
+    const seasonKey = period === ALL_TIME ? undefined : period;
+    return buildPlayerStats(events ?? [], selectedKey, seasonKey);
+  }, [events, period, selectedKey]);
+  const selectRow = (row: LeaderboardRow) => setSelectedKey(row.key);
+  const periodLabel =
+    seasons.find((s) => s.key === period)?.label ?? 'All-time';
 
   let body;
   if (failed) {
@@ -158,8 +196,9 @@ export default function LeaderboardPage() {
     const shown = topRows(rows);
     body = (
       <>
-        <Podium rows={rows} />
-        <LeaderboardList rows={shown} />
+        <Podium rows={rows} onSelect={selectRow} />
+        <p className="tk-lb-hint">Tap a player to see their stats.</p>
+        <LeaderboardList rows={shown} onSelect={selectRow} />
         {shown.length < rows.length && (
           <p className="tk-lb-more">
             Showing the top {LEADERBOARD_SIZE} of {rows.length} players.
@@ -173,19 +212,22 @@ export default function LeaderboardPage() {
     <div className="tk-panel tk-lb">
       <div className="tk-roundbar">
         <div className="tk-roundlabel">Leaderboard</div>
-      </div>
-      <div className="tk-tabs tk-lb-periods" role="tablist">
-        {[{ key: ALL_TIME, label: 'All-time' }, ...seasons].map((s) => (
-          <button
-            key={s.key}
-            role="tab"
-            aria-selected={period === s.key}
-            className={`tk-tab ${period === s.key ? 'active' : ''}`}
-            onClick={() => setPeriod(s.key)}
+        {/* A native select: a month per option keeps growing, and a phone
+            opens its own picker for it. */}
+        <span className="tk-lb-period">
+          <select
+            aria-label="Period"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
           >
-            {s.label}
-          </button>
-        ))}
+            <option value={ALL_TIME}>All-time</option>
+            {seasons.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </span>
       </div>
       {body}
       <p className="tk-lb-scoring">
@@ -194,6 +236,14 @@ export default function LeaderboardPage() {
           `Top ${LEADERBOARD_SCORING.topCutSize} counts in events of more than ${LEADERBOARD_SCORING.topCutSize} players. `}
         Players are matched by name, ignoring capitals.
       </p>
+      {selected !== undefined && stats !== null && (
+        <PlayerStatsModal
+          row={selected}
+          stats={stats}
+          periodLabel={periodLabel}
+          onClose={() => setSelectedKey(null)}
+        />
+      )}
     </div>
   );
 }

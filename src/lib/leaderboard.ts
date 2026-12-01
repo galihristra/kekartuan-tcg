@@ -7,6 +7,7 @@ import {
 } from '../engine/tournament';
 import type { Player } from '../engine/tournament';
 import { matchFormatOf } from './eventStore';
+import { aliasMap, PLAYER_ALIASES } from './playerAliases';
 import { MONTH_NAMES, ordinal } from './playerResult';
 import type { ArchivedEventSummary, EventState } from './eventStore';
 
@@ -106,10 +107,25 @@ export function eventFinishes(state: EventState): EventFinish[] | null {
   return finishes;
 }
 
+const ALIASES = aliasMap(PLAYER_ALIASES);
+
 /** Players are only names typed per event, so "Galih" and "galih " are the
- *  same person. Nothing smarter (nicknames, typos) for now. */
-export function playerKey(name: string): string {
-  return name.trim().toLowerCase();
+ *  same person, and so is "Galih (Mikazel18)": anything in brackets is an
+ *  in-game handle, as the online league entered them. Other spellings of one
+ *  player are listed by hand in `PLAYER_ALIASES`. Matching on "contains"
+ *  was ruled out: it would merge "Jo" into "Jojo" and "Joshua". */
+export function playerKey(
+  name: string,
+  aliases: Map<string, string> = ALIASES,
+): string {
+  let key = name
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  // A name that is nothing but a bracketed handle still needs a key.
+  if (key === '') key = name.trim().toLowerCase();
+  return aliases.get(key) ?? key;
 }
 
 export interface LeaderboardRow {
@@ -262,7 +278,7 @@ interface DeckUse {
 }
 
 /** The same two Pokémon are one deck whichever slot each was entered in. */
-function deckKey(deck: DeckUse): string {
+export function deckKey(deck: DeckUse): string {
   return [deck.deckPokemon1 ?? '', deck.deckPokemon2 ?? ''].sort().join('+');
 }
 
