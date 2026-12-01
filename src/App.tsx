@@ -6,6 +6,7 @@ import ThemeToggle from './components/ThemeToggle';
 import AdminLogin from './components/AdminLogin';
 import EventsDashboardPage from './pages/EventsDashboardPage';
 import PastEventsPage from './pages/PastEventsPage';
+import LeaderboardPage from './pages/LeaderboardPage';
 import EventPage from './pages/EventPage';
 import PrivacyPage from './pages/PrivacyPage';
 
@@ -59,6 +60,7 @@ export default function App() {
   // can be a running event or an archived one.
   const onEvents = pathname === '/';
   const onArchive = pathname.startsWith('/past-events');
+  const onLeaderboard = pathname.startsWith('/leaderboard');
 
   return (
     <div className="tk-root">
@@ -97,6 +99,12 @@ export default function App() {
           >
             Past events
           </Link>
+          <Link
+            className={`tk-btn ghost ${onLeaderboard ? 'active' : ''}`}
+            to="/leaderboard"
+          >
+            Leaderboard
+          </Link>
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <AdminLogin
             userSession={session}
@@ -112,6 +120,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<EventsDashboardPage isAdmin={canEdit} />} />
         <Route path="/past-events" element={<PastEventsPage />} />
+        <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route
           path="/event/:eventId"
           element={<EventPage isAdmin={canEdit} />}

@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useState } from 'react';
+import { listArchivedEvents } from '../lib/eventStore';
+import type { ArchivedEventSummary } from '../lib/eventStore';
+import {
+  LEADERBOARD_SCORING,
+  buildLeaderboard,
+  scoringSummary,
+  seasonsOf,
+} from '../lib/leaderboard';
+import type { LeaderboardRow } from '../lib/leaderboard';
+import DeckSprites from '../components/DeckSprites';
+
+const ALL_TIME = 'all';
+
+/** DeckSprites reads a deck off a player; a row carries the same two fields. */
+function deckOf(row: LeaderboardRow) {
+  return {
+    id: row.key,
+    name: row.name,
+    deckPokemon1: row.deckPokemon1,
+    deckPokemon2: row.deckPokemon2,
+  };
+}
+
+function plural(n: number, word: string): string {
+  if (n === 1) return `${n} ${word}`;
+  return `${n} ${word}s`;
+}
+
+/** 🥇2 🥈1 — only the medals a player actually has. */
+function Medals({ row }: { row: LeaderboardRow }) {
+  const medals: [string, number, string][] = [
+    ['🥇', row.gold, '1st place'],
+    ['🥈', row.silver, '2nd place'],
+    ['🥉', row.bronze, '3rd place'],
+  ];
+  const earned = medals.filter(([, count]) => count > 0);
+  if (earned.length === 0) return null;
+  return (
+    <span className="tk-lb-medals">
+      {earned.map(([icon, count, label]) => (
+        <span
+          key={label}
+          className="tk-lb-medal"
+          title={`${plural(count, 'time')} ${label}`}
+        >
+          {icon}
+          {count}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const PODIUM_STEPS = [
+  { index: 1, tier: 'silver' },
+  { index: 0, tier: 'gold' },
+  { index: 2, tier: 'bronze' },
+] as const;
+
+/** The top three, 2nd–1st–3rd, on blocks of falling height. */
+function Podium({ rows }: { rows: LeaderboardRow[] }) {
+  return (
+    <div className="tk-podium">
+      {PODIUM_STEPS.map(({ index, tier }) => {
+        const row = rows[index];
+        if (row === undefined) {
+          return <div key={tier} className="tk-podium-col" />;
+        }
+        return (
+          <div key={tier} className={`tk-podium-col tk-podium-col--${tier}`}>
+            <div className="tk-podium-deck">
+              <DeckSprites player={deckOf(row)} />
+            </div>
+            <div className="tk-podium-name">{row.name}</div>
+            <div className="tk-podium-points tk-mono">{row.points} pts</div>
+            <div className="tk-podium-block">
+              <span className="tk-podium-rank">{row.rank}</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function LeaderboardList({ rows }: { rows: LeaderboardRow[] }) {
+  return (
+    <ol className="tk-lb-list">
+      {rows.map((row, i) => {
+        // Shared ranks print once, like the event standings do.
+        const showsRank = i === 0 || rows[i - 1].rank !== row.rank;
+        return (
+          <li key={row.key} className="tk-lb-row">
+            <span className="tk-lb-rank tk-mono">
+              {showsRank ? row.rank : ''}
+            </span>
+            <span className="tk-lb-deck">
+              <DeckSprites player={deckOf(row)} size="xs" />
+            </span>
+            <span className="tk-lb-who">
+              <span className="tk-lb-name">{row.name}</span>
+              <span className="tk-lb-meta">
+                {plural(row.events, 'event')} · {plural(row.wins, 'win')}
+                <Medals row={row} />
+              </span>
+            </span>
+            <span className="tk-lb-points">
+              <span className="tk-mono">{row.points}</span>
+              <small>pts</small>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Everyone who has played a finished event, ranked by placement points. */
+export default function LeaderboardPage() {
+  const [events, setEvents] = useState<ArchivedEventSummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [period, setPeriod] = useState(ALL_TIME);
+
+  useEffect(() => {
+    listArchivedEvents()
+      .then(setEvents)
+      .catch((e) => {
+        console.error('Failed to list events', e);
+        setFailed(true);
+      });
+  }, []);
+
+  const seasons = useMemo(() => seasonsOf(events ?? []), [events]);
+  const rows = useMemo(() => {
+    const seasonKey = period === ALL_TIME ? undefined : period;
+    return buildLeaderboard(events ?? [], seasonKey);
+  }, [events, period]);
+
+  let body;
+  if (failed) {
+    body = (
+      <div className="tk-empty tk-empty--spaced">
+        Couldn't load the leaderboard. Check your connection and refresh.
+      </div>
+    );
+  } else if (events === null) {
+    body = <div className="tk-empty tk-empty--spaced">Loading…</div>;
+  } else if (rows.length === 0) {
+    body = (
+      <div className="tk-empty tk-empty--spaced">
+        No finished events yet. Results show up here once an event is finished.
+      </div>
+    );
+  } else {
+    body = (
+      <>
+        <Podium rows={rows} />
+        <LeaderboardList rows={rows} />
+      </>
+    );
+  }
+
+  return (
+    <div className="tk-panel tk-lb">
+      <div className="tk-roundbar">
+        <div className="tk-roundlabel">Leaderboard</div>
+      </div>
+      <div className="tk-tabs tk-lb-periods" role="tablist">
+        {[{ key: ALL_TIME, label: 'All-time' }, ...seasons].map((s) => (
+          <button
+            key={s.key}
+            role="tab"
+            aria-selected={period === s.key}
+            className={`tk-tab ${period === s.key ? 'active' : ''}`}
+            onClick={() => setPeriod(s.key)}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      {body}
+      <p className="tk-lb-scoring">
+        Points per event: {scoringSummary()}.{' '}
+        {LEADERBOARD_SCORING.topCutNeedsBiggerField &&
+          `Top ${LEADERBOARD_SCORING.topCutSize} counts in events of more than ${LEADERBOARD_SCORING.topCutSize} players. `}
+        Players are matched by name, ignoring capitals.
+      </p>
+    </div>
+  );
+}

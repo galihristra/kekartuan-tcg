@@ -1,0 +1,194 @@
+import { describe, it, expect } from 'vitest';
+import {
+  createSingleEliminationBracket,
+  reportSingleEliminationResult,
+} from '../engine/tournament';
+import type { Player, SwissMatch } from '../engine/tournament';
+import { emptyState } from './eventStore';
+import type { ArchivedEventSummary, EventState } from './eventStore';
+import {
+  buildLeaderboard,
+  eventFinishes,
+  placementPoints,
+  playerKey,
+  scoringSummary,
+  seasonOf,
+  seasonsOf,
+} from './leaderboard';
+
+function players(...names: string[]): Player[] {
+  return names.map((name, i) => ({ id: `p${i + 1}`, name }));
+}
+
+/** A finished one-round Swiss event where p1 beats p2, p3 beats p4, … */
+function swissEvent(
+  names: string[],
+  createdAt: string,
+  overrides: Partial<EventState> = {},
+): ArchivedEventSummary {
+  const ps = players(...names);
+  const matches: SwissMatch[] = [];
+  for (let i = 0; i + 1 < ps.length; i += 2) {
+    matches.push({
+      p1Id: ps[i].id,
+      p2Id: ps[i + 1].id,
+      round: 1,
+      result: 'p1',
+      p1Games: 1,
+      p2Games: 0,
+    });
+  }
+  return event(
+    {
+      ...emptyState(),
+      mode: 'swiss',
+      matchFormat: 'bo1',
+      players: ps,
+      matches,
+      round: 1,
+      eventFinished: true,
+      ...overrides,
+    },
+    createdAt,
+  );
+}
+
+function event(state: EventState, createdAt: string): ArchivedEventSummary {
+  return {
+    id: `ev-${createdAt}-${Math.random()}`,
+    slug: 'ev',
+    name: 'Event',
+    description: '',
+    location: '',
+    created_at: createdAt,
+    updated_at: createdAt,
+    state,
+  };
+}
+
+describe('placementPoints', () => {
+  it('scores the podium by exact place', () => {
+    expect(placementPoints(1, 16)).toBe(10);
+    expect(placementPoints(2, 16)).toBe(7);
+    expect(placementPoints(3, 16)).toBe(5);
+  });
+
+  it('gives top 8 points only when the field is bigger than 8', () => {
+    expect(placementPoints(8, 16)).toBe(2);
+    expect(placementPoints(9, 16)).toBe(1);
+    expect(placementPoints(4, 8)).toBe(1);
+  });
+
+  it('gives participation points to an unplaced player', () => {
+    expect(placementPoints(null, 8)).toBe(1);
+  });
+});
+
+describe('playerKey', () => {
+  it('ignores case and surrounding spaces', () => {
+    expect(playerKey('  Galih ')).toBe(playerKey('galih'));
+  });
+});
+
+describe('eventFinishes', () => {
+  it('skips cancelled events', () => {
+    const ev = swissEvent(['A', 'B'], '2026-10-01T10:00:00Z', {
+      eventFinished: false,
+    });
+    expect(eventFinishes(ev.state)).toBeNull();
+  });
+
+  it('places a single elimination winner first and counts bracket wins', () => {
+    const ps = players('A', 'B', 'C', 'D');
+    let bracket = createSingleEliminationBracket(ps);
+    for (const m of bracket.rounds[0]) {
+      bracket = reportSingleEliminationResult(bracket, m.id, m.p1Id!);
+    }
+    const final = bracket.rounds[1][0];
+    bracket = reportSingleEliminationResult(bracket, final.id, final.p1Id!);
+    const finishes = eventFinishes({
+      ...emptyState(),
+      mode: 'single',
+      players: ps,
+      singleBracket: bracket,
+      eventFinished: true,
+    })!;
+    const champion = finishes.find((f) => f.place === 1)!;
+    expect(champion.player.id).toBe(final.p1Id);
+    expect(champion.wins).toBe(2);
+    expect(finishes.filter((f) => f.place === 3)).toHaveLength(2);
+  });
+});
+
+describe('buildLeaderboard', () => {
+  it('merges players whose names differ only in case', () => {
+    const rows = buildLeaderboard([
+      swissEvent(['galih', 'Budi'], '2026-10-01T10:00:00Z'),
+      swissEvent(['Galih ', 'Budi'], '2026-10-08T10:00:00Z'),
+    ]);
+    const galih = rows.find((r) => r.key === 'galih')!;
+    expect(galih.events).toBe(2);
+    expect(galih.gold).toBe(2);
+    expect(galih.points).toBe(20);
+    // Most recent spelling wins.
+    expect(galih.name).toBe('Galih');
+    expect(rows[0].key).toBe('galih');
+  });
+
+  it('keeps the most recent deck a player had recorded', () => {
+    const first = swissEvent(['Galih', 'Budi'], '2026-10-01T10:00:00Z');
+    first.state.players[0].deckPokemon1 = '25';
+    const second = swissEvent(['Galih', 'Budi'], '2026-10-08T10:00:00Z');
+    const rows = buildLeaderboard([second, first]);
+    expect(rows.find((r) => r.key === 'galih')!.deckPokemon1).toBe('25');
+  });
+
+  it('filters by season', () => {
+    const events = [
+      swissEvent(['Galih', 'Budi'], '2026-08-01T10:00:00Z'),
+      swissEvent(['Budi', 'Galih'], '2026-10-01T10:00:00Z'),
+    ];
+    const q4 = buildLeaderboard(events, '2026-Q4');
+    expect(q4[0].key).toBe('budi');
+    expect(q4[0].events).toBe(1);
+  });
+
+  it('shares a rank between players level on everything', () => {
+    const rows = buildLeaderboard([
+      swissEvent(['A', 'B'], '2026-10-01T10:00:00Z'),
+      swissEvent(['B', 'A'], '2026-10-02T10:00:00Z'),
+    ]);
+    expect(rows.map((r) => r.rank)).toEqual([1, 1]);
+  });
+
+  it('counts a name only once per event', () => {
+    const rows = buildLeaderboard([
+      swissEvent(['Galih', 'galih'], '2026-10-01T10:00:00Z'),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].events).toBe(1);
+    expect(rows[0].points).toBe(10);
+  });
+});
+
+describe('seasons', () => {
+  it('cuts seasons by calendar quarter, newest first', () => {
+    expect(seasonOf('2026-11-15T10:00:00Z')).toEqual({
+      key: '2026-Q4',
+      label: 'Oct–Dec 2026',
+    });
+    const seasons = seasonsOf([
+      swissEvent(['A', 'B'], '2026-08-01T10:00:00Z'),
+      swissEvent(['A', 'B'], '2026-11-01T10:00:00Z'),
+    ]);
+    expect(seasons.map((s) => s.key)).toEqual(['2026-Q4', '2026-Q3']);
+  });
+});
+
+describe('scoringSummary', () => {
+  it('reads the scoring table', () => {
+    expect(scoringSummary()).toBe(
+      '1st = 10, 2nd = 7, 3rd = 5, top 8 = 2, played = 1',
+    );
+  });
+});
