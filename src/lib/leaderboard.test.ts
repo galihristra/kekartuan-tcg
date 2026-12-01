@@ -17,6 +17,7 @@ import {
   seasonsOf,
   topRows,
 } from './leaderboard';
+import { aliasMap } from './playerAliases';
 
 function players(...names: string[]): Player[] {
   return names.map((name, i) => ({ id: `p${i + 1}`, name }));
@@ -99,6 +100,14 @@ describe('playerKey', () => {
   it('keeps names that only share letters apart', () => {
     expect(playerKey('Jo')).not.toBe(playerKey('Jojo'));
     expect(playerKey('Kris')).not.toBe(playerKey('Kriss'));
+  });
+
+  it('maps listed nicknames to one player', () => {
+    const aliases = aliasMap([['arya tav', 'arya tavaris', 'tavaris']]);
+    expect(playerKey('Tavaris', aliases)).toBe('arya tav');
+    expect(playerKey('Arya Tavaris ', aliases)).toBe('arya tav');
+    expect(playerKey('Arya Tav (LifeJouzu)', aliases)).toBe('arya tav');
+    expect(playerKey('Arya', aliases)).toBe('arya');
   });
 
   it('falls back to the whole name when it is only a handle', () => {
