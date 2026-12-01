@@ -2240,3 +2240,136 @@ html[data-theme='light'] .tk-root {
   text-align: center;
   margin: 10px 0 0;
 }
+
+/* ===================== Leaderboard player stats ===================== */
+/* Rows and podium places open a player's stats, so they're buttons that keep
+   the look they had as plain boxes. */
+button.tk-lb-row {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+button.tk-lb-row:hover,
+button.tk-lb-row:focus-visible {
+  border-color: var(--gold);
+}
+.tk-podium-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tk-podium-player:hover .tk-podium-name,
+.tk-podium-player:focus-visible .tk-podium-name {
+  color: var(--gold);
+}
+.tk-pstats-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.tk-pstats-highlight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 6px;
+  text-align: center;
+  min-width: 0;
+}
+.tk-pstats-highlight .tk-deck-sprites {
+  margin: 2px 0 0;
+}
+.tk-pstats-highlight .tk-deck-sprite-xs,
+.tk-pstats-deck .tk-deck-sprite-xs {
+  width: 40px;
+  height: 40px;
+}
+.tk-pstats-highlight-empty {
+  color: var(--muted);
+  padding: 12px 0;
+}
+.tk-pstats-deckname {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.tk-pstats-meta {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tk-pstats-decks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tk-pstats-deck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+/* A fixed slot, so deck names line up whether a deck has one Pokémon or two. */
+.tk-pstats-deck-sprites {
+  flex: none;
+  width: 84px;
+  display: flex;
+  justify-content: center;
+}
+.tk-pstats-deck-sprites .tk-deck-sprites {
+  margin: 0;
+}
+.tk-pstats-deck-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tk-pstats-deck-record {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.tk-pstats-rate {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.tk-pstats-wl {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tk-pstats-note {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 14px 0 0;
+}

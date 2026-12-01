@@ -262,7 +262,7 @@ interface DeckUse {
 }
 
 /** The same two Pokémon are one deck whichever slot each was entered in. */
-function deckKey(deck: DeckUse): string {
+export function deckKey(deck: DeckUse): string {
   return [deck.deckPokemon1 ?? '', deck.deckPokemon2 ?? ''].sort().join('+');
 }
 
