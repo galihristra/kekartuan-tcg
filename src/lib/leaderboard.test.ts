@@ -98,8 +98,9 @@ describe('playerKey', () => {
   });
 
   it('keeps names that only share letters apart', () => {
-    expect(playerKey('Jo')).not.toBe(playerKey('Jojo'));
-    expect(playerKey('Kris')).not.toBe(playerKey('Kriss'));
+    expect(playerKey('Ika')).not.toBe(playerKey('Fika'));
+    expect(playerKey('Ade')).not.toBe(playerKey('Raden Astra'));
+    expect(playerKey('Naufal')).not.toBe(playerKey('Naufan'));
   });
 
   it('maps listed nicknames to one player', () => {

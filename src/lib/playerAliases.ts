@@ -7,7 +7,16 @@
  * Only add people known to be the same: a wrong merge hands one player's
  * results to another. A name in no group is matched as typed.
  */
-export const PLAYER_ALIASES: readonly (readonly string[])[] = [];
+export const PLAYER_ALIASES: readonly (readonly string[])[] = [
+  // Confirmed by Galih on 2026-12-01. Naufal and Naufan are two people.
+  ['arya tav', 'arya', 'arya t.', 'arya tavaris', 'tavaris', 'tav'],
+  ['kris', 'kriss'],
+  ['fayshal', 'fay'],
+  ['jojo', 'jo'],
+  ['hilmi', 'hilmy'],
+  ['syarif angkawijaya', 'syarif'],
+  ['albert lowell', 'albert'],
+];
 
 /** Every spelling in `groups`, pointing at its group's first name. */
 export function aliasMap(
