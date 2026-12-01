@@ -107,9 +107,19 @@ export function eventFinishes(state: EventState): EventFinish[] | null {
 }
 
 /** Players are only names typed per event, so "Galih" and "galih " are the
- *  same person. Nothing smarter (nicknames, typos) for now. */
+ *  same person, and so is "Galih (Mikazel18)": anything in brackets is an
+ *  in-game handle, as the online league entered them. Nothing smarter
+ *  (nicknames, typos) for now; matching on "contains" would merge "Jo" into
+ *  "Jojo" and "Joshua". */
 export function playerKey(name: string): string {
-  return name.trim().toLowerCase();
+  const key = name
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  // A name that is nothing but a bracketed handle still needs a key.
+  if (key === '') return name.trim().toLowerCase();
+  return key;
 }
 
 export interface LeaderboardRow {

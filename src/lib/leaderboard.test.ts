@@ -90,6 +90,20 @@ describe('playerKey', () => {
   it('ignores case and surrounding spaces', () => {
     expect(playerKey('  Galih ')).toBe(playerKey('galih'));
   });
+
+  it('ignores an in-game handle in brackets', () => {
+    expect(playerKey('Galih (Mikazel18)')).toBe(playerKey('Galih'));
+    expect(playerKey('Arya Tav (LifeJouzu)')).toBe(playerKey('arya tav'));
+  });
+
+  it('keeps names that only share letters apart', () => {
+    expect(playerKey('Jo')).not.toBe(playerKey('Jojo'));
+    expect(playerKey('Kris')).not.toBe(playerKey('Kriss'));
+  });
+
+  it('falls back to the whole name when it is only a handle', () => {
+    expect(playerKey('(Mikazel18)')).toBe('(mikazel18)');
+  });
 });
 
 describe('eventFinishes', () => {
