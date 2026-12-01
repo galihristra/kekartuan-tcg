@@ -1132,9 +1132,19 @@ a.tk-btn {
   color: var(--muted);
   margin-top: 3px;
 }
+.tk-archive-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tk-archive-format select {
+  font-size: 13px;
+  padding: 7px 32px 7px 12px;
+}
 .tk-segmented {
   display: inline-flex;
-  margin-top: 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;

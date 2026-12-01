@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { computeStandings } from '../engine/tournament';
-import { listArchivedEvents } from '../lib/eventStore';
+import { MATCH_FORMAT_LABELS, MODE_LABELS } from '../components/FormatBadge';
+import { listArchivedEvents, matchFormatOf } from '../lib/eventStore';
 import type { ArchivedEventSummary } from '../lib/eventStore';
 
 const PAGE_SIZE = 10;
@@ -17,9 +18,27 @@ function parseStatus(v: string | null): StatusFilter {
   return v === 'finished' || v === 'cancelled' ? v : 'all';
 }
 
+/** A format as players think of it: Swiss splits into Bo1 and Bo3 (they rank
+ *  on different tiebreaks), the other modes stand alone. */
+const FORMAT_OPTIONS: [string, string][] = [
+  ['swiss-bo1', `${MODE_LABELS.swiss} ${MATCH_FORMAT_LABELS.bo1}`],
+  ['swiss-bo3', `${MODE_LABELS.swiss} ${MATCH_FORMAT_LABELS.bo3}`],
+  ['league', MODE_LABELS.league],
+  ['single', MODE_LABELS.single],
+  ['double', MODE_LABELS.double],
+];
+const FORMAT_LABELS = Object.fromEntries(FORMAT_OPTIONS);
+const ALL_FORMATS = 'all';
+
+function formatKeyOf(ev: ArchivedEventSummary): string {
+  const { mode } = ev.state;
+  return mode === 'swiss' ? `swiss-${matchFormatOf(ev.state)}` : mode;
+}
+
 type ArchiveRow = {
   ev: ArchivedEventSummary;
   champion: string;
+  format: string;
   /** Lower-cased text the search box matches against. */
   haystack: string;
 };
@@ -31,6 +50,7 @@ function toRow(ev: ArchivedEventSummary): ArchiveRow {
     : st[0]
       ? `🏆 ${st[0].name}`
       : 'no results';
+  const format = formatKeyOf(ev);
   const haystack = [
     ev.name,
     ev.location,
@@ -39,7 +59,17 @@ function toRow(ev: ArchivedEventSummary): ArchiveRow {
   ]
     .join('\n')
     .toLowerCase();
-  return { ev, champion, haystack };
+  return { ev, champion, format, haystack };
+}
+
+function matchesStatus(r: ArchiveRow, status: StatusFilter): boolean {
+  return (
+    status === 'all' || (status === 'finished') === r.ev.state.eventFinished
+  );
+}
+
+function matchesFormat(r: ArchiveRow, format: string): boolean {
+  return format === ALL_FORMATS || r.format === format;
 }
 
 /** The archive index: every finished or cancelled event, newest first. */
@@ -50,6 +80,9 @@ export default function PastEventsPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const status = parseStatus(params.get('status'));
+  const formatParam = params.get('format');
+  const format =
+    formatParam && formatParam in FORMAT_LABELS ? formatParam : ALL_FORMATS;
   const requestedPage = Number(params.get('page')) || 1;
 
   useEffect(() => {
@@ -63,24 +96,39 @@ export default function PastEventsPage() {
 
   const rows = useMemo(() => (archived ?? []).map(toRow), [archived]);
 
+  // Each control counts what it would show given the other one, so the
+  // numbers always match the list you'd get by clicking.
   const statusCounts = useMemo(() => {
-    const finished = rows.filter((r) => r.ev.state.eventFinished).length;
+    const pool = rows.filter((r) => matchesFormat(r, format));
+    const finished = pool.filter((r) => r.ev.state.eventFinished).length;
     return {
-      all: rows.length,
+      all: pool.length,
       finished,
-      cancelled: rows.length - finished,
+      cancelled: pool.length - finished,
     };
-  }, [rows]);
+  }, [rows, format]);
+
+  const formatCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of rows.filter((r) => matchesStatus(r, status))) {
+      counts.set(r.format, (counts.get(r.format) ?? 0) + 1);
+    }
+    return counts;
+  }, [rows, status]);
+  // Only offer formats that have actually been played.
+  const formatsPlayed = FORMAT_OPTIONS.filter(([key]) =>
+    rows.some((r) => r.format === key),
+  );
 
   const filtered = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     return rows.filter(
       (r) =>
-        (status === 'all' ||
-          (status === 'finished') === r.ev.state.eventFinished) &&
+        matchesStatus(r, status) &&
+        matchesFormat(r, format) &&
         terms.every((t) => r.haystack.includes(t)),
     );
-  }, [rows, query, status]);
+  }, [rows, query, status, format]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, requestedPage), pageCount);
@@ -90,6 +138,7 @@ export default function PastEventsPage() {
   const update = (next: {
     q?: string;
     status?: StatusFilter;
+    format?: string;
     page?: number;
   }) => {
     const p = new URLSearchParams(params);
@@ -100,6 +149,9 @@ export default function PastEventsPage() {
     else p.delete('q');
     if (st !== 'all') p.set('status', st);
     else p.delete('status');
+    const fmt = next.format ?? format;
+    if (fmt !== ALL_FORMATS) p.set('format', fmt);
+    else p.delete('format');
     if (pg > 1) p.set('page', String(pg));
     else p.delete('page');
     // Typing shouldn't flood the history; page jumps should be undoable.
@@ -128,21 +180,39 @@ export default function PastEventsPage() {
         </div>
       ) : (
         <>
-          <div
-            className="tk-segmented"
-            role="group"
-            aria-label="Filter by result"
-          >
-            {STATUS_OPTIONS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={status === value}
-                onClick={() => update({ status: value, page: 1 })}
-              >
-                {label} <span>{statusCounts[value]}</span>
-              </button>
-            ))}
+          <div className="tk-archive-filters">
+            <div
+              className="tk-segmented"
+              role="group"
+              aria-label="Filter by result"
+            >
+              {STATUS_OPTIONS.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={status === value}
+                  onClick={() => update({ status: value, page: 1 })}
+                >
+                  {label} <span>{statusCounts[value]}</span>
+                </button>
+              ))}
+            </div>
+            {formatsPlayed.length > 1 && (
+              <span className="tk-lb-period tk-archive-format">
+                <select
+                  aria-label="Filter by format"
+                  value={format}
+                  onChange={(e) => update({ format: e.target.value, page: 1 })}
+                >
+                  <option value={ALL_FORMATS}>All formats</option>
+                  {formatsPlayed.map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label} ({formatCounts.get(key) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </span>
+            )}
           </div>
           <div className="tk-archive-search">
             <input
@@ -161,13 +231,13 @@ export default function PastEventsPage() {
 
           {filtered.length === 0 ? (
             <div className="tk-empty tk-empty--spaced">
-              {query
-                ? `No ${status === 'all' ? 'past' : status} events match “${query}”.`
-                : `No ${status} events.`}
+              No {status === 'all' ? 'past' : status}
+              {format !== ALL_FORMATS && ` ${FORMAT_LABELS[format]}`} events
+              {query ? ` match “${query}”.` : '.'}
             </div>
           ) : (
             <div className="tk-archive-list">
-              {visible.map(({ ev, champion }) => (
+              {visible.map(({ ev, champion, format: fmt }) => (
                 <Link
                   className="tk-archive-item"
                   key={ev.id}
@@ -175,7 +245,8 @@ export default function PastEventsPage() {
                 >
                   <div className="tk-archive-name">{ev.name}</div>
                   <div className="tk-archive-meta">
-                    {ev.state.players.length} players · {champion} ·{' '}
+                    {FORMAT_LABELS[fmt]} · {ev.state.players.length} players ·{' '}
+                    {champion} ·{' '}
                     {new Date(ev.created_at).toLocaleDateString('id-ID', {
                       day: 'numeric',
                       month: 'long',
