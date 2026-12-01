@@ -1132,6 +1132,47 @@ a.tk-btn {
   color: var(--muted);
   margin-top: 3px;
 }
+.tk-archive-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tk-archive-search input {
+  flex: 1 1 220px;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.tk-archive-search input:focus {
+  outline: none;
+  border-color: var(--gold-dim);
+}
+.tk-archive-count {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tk-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tk-pager .tk-btn.ghost:disabled {
+  background: transparent;
+  opacity: 0.4;
+}
+.tk-pager-label {
+  font-size: 12px;
+  color: var(--muted);
+}
 .tk-photo-actions {
   display: flex;
   flex-wrap: wrap;
