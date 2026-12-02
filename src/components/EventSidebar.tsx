@@ -149,7 +149,13 @@ export default function EventSidebar({
       </div>
       {/* The link the organizer hands out — theirs to manage, so admin-only.
           Everyone else already has it in the address bar. */}
-      {isAdmin && <EventSlug slug={eventSlug} onSave={onSlugChange} />}
+      {isAdmin && (
+        <EventSlug
+          slug={eventSlug}
+          onSave={onSlugChange}
+          registrationOpen={registrationOpen}
+        />
+      )}
       {isAdmin && !modeLocked && (
         <div className="tk-rounds-setting">
           <label htmlFor="tk-event-format">Format</label>

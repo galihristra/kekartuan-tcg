@@ -41,3 +41,36 @@ export function registeredName(eventId: string): string | null {
     return null;
   }
 }
+
+/**
+ * Query param that opens the sign-up form straight away, so organizers can
+ * share a one-tap link like `/event/<slug>?register=true`.
+ */
+export const REGISTER_PARAM = 'register';
+
+/** `?register`, `?register=true`, `?register=1` open the form; `false`/`0` don't. */
+export function isRegisterRequested(value: string | null): boolean {
+  if (value === null) return false;
+  const v = value.trim().toLowerCase();
+  return v !== 'false' && v !== '0' && v !== 'no';
+}
+
+/**
+ * Whether a `?register` link should pop the form. Checked in this order: who's
+ * viewing and whether they've already signed up come first, so a participant
+ * re-opening the shared link sees "you're registered" instead of a fresh form.
+ */
+export function shouldAutoOpenRegistration({
+  requested,
+  isAdmin,
+  alreadyRegistered,
+  registrationOpen,
+}: {
+  requested: boolean;
+  isAdmin: boolean;
+  alreadyRegistered: boolean;
+  registrationOpen: boolean;
+}): boolean {
+  if (isAdmin || alreadyRegistered) return false;
+  return requested && registrationOpen;
+}
