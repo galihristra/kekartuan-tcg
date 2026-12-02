@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EVENT_SLUG_MAX_LENGTH, slugify } from '../lib/eventStore';
+import { REGISTER_PARAM } from '../lib/selfRegistration';
 import CopyButton from './CopyButton';
 
 interface EventSlugProps {
@@ -7,10 +8,17 @@ interface EventSlugProps {
   /** Resolves with the slug actually stored (normalized), or throws
    *  `DuplicateSlugError` / `InvalidSlugError`. */
   onSave: (slug: string) => Promise<string>;
+  /** Offer the one-tap sign-up link only while participants can actually join. */
+  registrationOpen: boolean;
 }
 
 function eventUrl(slug: string): string {
   return `${window.location.origin}/event/${slug}`;
+}
+
+/** Opens the registration form straight away for participants. */
+function signUpUrl(slug: string): string {
+  return `${eventUrl(slug)}?${REGISTER_PARAM}=true`;
 }
 
 /** The event's shareable URL, and the organizer's control for changing it.
@@ -18,7 +26,11 @@ function eventUrl(slug: string): string {
  *  Saved on an explicit click rather than the debounced autosave the other
  *  fields use: the slug is unique, so a save can genuinely fail, and every
  *  keystroke of a half-typed URL would otherwise claim a row. */
-export default function EventSlug({ slug, onSave }: EventSlugProps) {
+export default function EventSlug({
+  slug,
+  onSave,
+  registrationOpen,
+}: EventSlugProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(slug);
   const [saving, setSaving] = useState(false);
@@ -58,6 +70,13 @@ export default function EventSlug({ slug, onSave }: EventSlugProps) {
         <span className="tk-eventslug-readonly tk-hint">/event/{slug}</span>
         <div className="tk-eventslug-actions">
           <CopyButton value={eventUrl(slug)} label="link" />
+          {registrationOpen && (
+            <CopyButton
+              value={signUpUrl(slug)}
+              label="sign-up link"
+              text="Sign-up link"
+            />
+          )}
           <button className="tk-btn ghost tk-btn--sm" onClick={startEditing}>
             Edit URL
           </button>

@@ -32,10 +32,13 @@ interface CopyButtonProps {
   value: string;
   /** Names the thing being copied: "link", "location". */
   label: string;
+  /** Visible text beside the icon, for when the icon alone is ambiguous (e.g.
+   *  two copy buttons side by side). Omit for an icon-only button. */
+  text?: string;
 }
 
 /** Icon button that puts `value` on the clipboard and confirms for two seconds. */
-export default function CopyButton({ value, label }: CopyButtonProps) {
+export default function CopyButton({ value, label, text }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -63,12 +66,13 @@ export default function CopyButton({ value, label }: CopyButtonProps) {
   return (
     <button
       type="button"
-      className={`tk-btn ghost tk-icon-btn ${copied ? 'is-copied' : ''}`}
+      className={`tk-btn ghost tk-icon-btn ${text ? 'tk-icon-btn--labeled' : ''} ${copied ? 'is-copied' : ''}`}
       onClick={copy}
       title={title}
       aria-label={title}
     >
       {copied ? <CheckIcon /> : <ClipboardIcon />}
+      {text && <span>{copied ? 'Copied' : text}</span>}
     </button>
   );
 }
