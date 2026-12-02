@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { EventStateApi } from '../hooks/useEventState';
-import { hasRegisteredLocally, registeredName } from '../lib/selfRegistration';
+import {
+  REGISTER_PARAM,
+  hasRegisteredLocally,
+  isRegisterRequested,
+  registeredName,
+  shouldAutoOpenRegistration,
+} from '../lib/selfRegistration';
 import EventSidebar from '../components/EventSidebar';
 import SwissPanel from '../components/SwissPanel';
 import LeaguePanel from '../components/LeaguePanel';
@@ -36,6 +42,8 @@ export default function CurrentEventPage({
     ? (ev.playerMap[editingDeckPlayerId] ?? null)
     : null;
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const registerParam = searchParams.get(REGISTER_PARAM);
   // The confirm dialog only renders past the loading/error guards below. A
   // reload landing while it's up (the event refetches on its own) swaps it for
   // the loading panel, so the lock is tied to what actually renders — keyed off
@@ -104,6 +112,39 @@ export default function CurrentEventPage({
 
   const alreadyRegistered =
     registeredFor === ev.eventId || hasRegisteredLocally(ev.eventId);
+
+  // One-tap sign-up links (`?register=true`). Waits for the event to load so
+  // the already-registered check and registration status are real, then drops
+  // the param so a refresh or a closed form doesn't keep re-opening it.
+  useEffect(() => {
+    if (registerParam === null || ev.loading || ev.loadError) return;
+    if (
+      shouldAutoOpenRegistration({
+        requested: isRegisterRequested(registerParam),
+        isAdmin,
+        alreadyRegistered,
+        registrationOpen: ev.registrationOpen,
+      })
+    ) {
+      setShowRegister(true);
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete(REGISTER_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [
+    registerParam,
+    ev.loading,
+    ev.loadError,
+    ev.registrationOpen,
+    isAdmin,
+    alreadyRegistered,
+    setSearchParams,
+  ]);
 
   // An event is "active" once it's running but not yet finished. On mobile this
   // flips the layout to lead with pairings/standings and collapses the roster.
@@ -310,7 +351,9 @@ export default function CurrentEventPage({
         </ConfirmModal>
       )}
 
-      {showRegister && (
+      {/* Organizer sign-in resolves after the page loads, so a link-opened form
+          can be up before we know they're an organizer — hide it once we do. */}
+      {showRegister && !isAdmin && ev.registrationOpen && (
         <RegistrationModal
           // Drop any half-filled form (or a previous confirmation) if the active
           // event is replaced while the modal is open.
