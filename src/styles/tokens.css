@@ -255,6 +255,9 @@ html[data-theme='light'] .tk-root {
   color: var(--muted);
   margin: 0 0 12px;
 }
+.tk-roster-note {
+  margin: 4px 0;
+}
 .tk-roster-row {
   display: flex;
   align-items: center;

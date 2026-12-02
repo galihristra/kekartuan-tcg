@@ -1,5 +1,6 @@
 import type { Player } from '../engine/tournament';
 import { getPokemon, pokemonSpriteUrl } from '../lib/pokemon';
+import { useDecksHidden } from '../lib/deckVisibility';
 
 export default function DeckSprites({
   player,
@@ -8,8 +9,10 @@ export default function DeckSprites({
   player: Player | undefined;
   size?: 'mini' | 'xs';
 }) {
+  const hidden = useDecksHidden();
   const deck1 = getPokemon(player?.deckPokemon1);
   const deck2 = getPokemon(player?.deckPokemon2);
+  if (hidden) return null;
   if (!deck1 && !deck2) return null;
   const cls = `tk-deck-sprite-${size}`;
   return (
