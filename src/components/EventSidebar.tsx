@@ -7,6 +7,7 @@ import EventLocation from './EventLocation';
 import EventSlug from './EventSlug';
 import FormatBadge, { MATCH_FORMAT_LABELS, MODE_LABELS } from './FormatBadge';
 import PendingRegistrations from './PendingRegistrations';
+import { useDecksHidden } from '../lib/deckVisibility';
 
 const SELECTABLE_MODES: Mode[] = ['swiss', 'league'];
 
@@ -116,6 +117,17 @@ export default function EventSidebar({
   if (!roundsValid) roundsHint = `min ${minRounds} rounds`;
   else if (round === 0) roundsHint = `suggested ${recommendedRounds}`;
   else if (isAdmin) roundsHint = 'can still add rounds';
+
+  // Decks stay with the organizers until the event is finished; say so on
+  // both sides, so a player doesn't think theirs went missing and an organizer
+  // knows the decks they see aren't public yet.
+  const hideDecks = useDecksHidden();
+  let deckNote = '';
+  if (players.length > 0 && !eventFinished) {
+    if (hideDecks) deckNote = 'Decks are revealed when the event finishes.';
+    else if (isAdmin)
+      deckNote = 'Only organizers see decks until the event finishes.';
+  }
 
   const admittedIds = useMemo(
     () =>
@@ -254,9 +266,10 @@ export default function EventSidebar({
         </svg>
       </button>
       <div className="tk-roster-list">
+        {deckNote && <p className="tk-hint tk-roster-note">{deckNote}</p>}
         {players.map((p, i) => {
-          const deck1 = getPokemon(p.deckPokemon1);
-          const deck2 = getPokemon(p.deckPokemon2);
+          const deck1 = hideDecks ? undefined : getPokemon(p.deckPokemon1);
+          const deck2 = hideDecks ? undefined : getPokemon(p.deckPokemon2);
           return (
             <div className="tk-roster-row" key={p.id}>
               <span className="tk-seed">{i + 1}</span>

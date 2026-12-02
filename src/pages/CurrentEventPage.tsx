@@ -17,6 +17,7 @@ import DeckEditModal from '../components/DeckEditModal';
 import RegistrationModal from '../components/RegistrationModal';
 import ConfirmModal from '../components/ConfirmModal';
 import { confirmationCopy, type EventAction } from '../lib/eventConfirmations';
+import { DecksHiddenProvider, decksHidden } from '../lib/deckVisibility';
 
 interface CurrentEventPageProps {
   ev: EventStateApi;
@@ -161,6 +162,10 @@ export default function CurrentEventPage({
     }
   })();
   const eventActive = !ev.eventFinished && eventStarted;
+  const hideDecks = decksHidden({
+    canEdit: isAdmin,
+    eventFinished: ev.eventFinished,
+  });
 
   if (ev.loading) return <div className="tk-loading">Loading event…</div>;
 
@@ -176,7 +181,7 @@ export default function CurrentEventPage({
   }
 
   return (
-    <>
+    <DecksHiddenProvider value={hideDecks}>
       {!isAdmin && ev.registrationOpen && (
         <div className="tk-join">
           {alreadyRegistered ? (
@@ -379,6 +384,6 @@ export default function CurrentEventPage({
           }}
         />
       )}
-    </>
+    </DecksHiddenProvider>
   );
 }
