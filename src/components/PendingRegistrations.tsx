@@ -36,16 +36,21 @@ export default function PendingRegistrations({
   // started before a dismiss could briefly bring the dismissed row back.
   const busyRef = useRef(false);
   const latestRequest = useRef(0);
+  // Visible loads (first load, Refresh, after an action) in flight. A silent
+  // poll that starts meanwhile would supersede their response and, if it then
+  // failed, leave the panel saying "No new sign-ups" with no error.
+  const visibleLoads = useRef(0);
 
   /** `silent` refreshes (polling, focus) skip the loading state and don't
    *  replace a visible error, so the panel doesn't flicker every 15s. */
   const refresh = useCallback(
     async ({ silent = false }: { silent?: boolean } = {}) => {
+      if (silent && (busyRef.current || visibleLoads.current > 0)) return;
       if (!silent) {
+        visibleLoads.current += 1;
         setLoading(true);
         setError(null);
       }
-      if (silent && busyRef.current) return;
       const request = ++latestRequest.current;
       try {
         const next = await listRegistrations(eventId);
@@ -53,9 +58,13 @@ export default function PendingRegistrations({
         setRegs(next);
       } catch (e) {
         console.error('Failed to load registrations', e);
+        if (request !== latestRequest.current) return;
         if (!silent) setError("Couldn't load registrations.");
       } finally {
-        if (!silent) setLoading(false);
+        if (!silent) {
+          visibleLoads.current -= 1;
+          setLoading(false);
+        }
       }
     },
     [eventId],
@@ -82,6 +91,8 @@ export default function PendingRegistrations({
 
   const run = async (action: () => Promise<void>) => {
     busyRef.current = true;
+    // Drop any poll already in flight: it was sent before this action.
+    latestRequest.current += 1;
     setBusy(true);
     setError(null);
     try {
