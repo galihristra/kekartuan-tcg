@@ -1036,8 +1036,13 @@ a.tk-btn {
   /* WebKit wraps short labels even with room to spare. */
   white-space: nowrap;
 }
-.tk-leaderboard-toggle-row--archived {
-  margin: -8px 0 16px;
+/* Finished event: the choice stays visible but can't be changed. */
+.tk-leaderboard-toggle.is-locked {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.tk-leaderboard-toggle.is-locked input {
+  cursor: not-allowed;
 }
 .tk-player-leaderboard {
   margin-bottom: 14px;

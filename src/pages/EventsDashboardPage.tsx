@@ -193,7 +193,7 @@ export default function EventsDashboardPage({
         />
         <p className="tk-hint">
           The format is fixed once players are added, so pick it now. The
-          leaderboard setting can be changed any time.
+          leaderboard setting can be changed until the event finishes.
         </p>
         {createError && <p className="tk-error tk-hint">{createError}</p>}
       </div>

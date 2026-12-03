@@ -381,6 +381,7 @@ export default function CurrentEventPage({
           eventName={ev.eventName}
           player={editingDeckPlayer}
           eventInLeaderboard={ev.inLeaderboard}
+          leaderboardLocked={ev.eventFinished}
           onSave={(edit) => {
             ev.updatePlayerEntry(editingDeckPlayer.id, edit);
             setEditingDeckPlayerId(null);

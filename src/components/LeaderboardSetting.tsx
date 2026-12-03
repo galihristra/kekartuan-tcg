@@ -1,26 +1,32 @@
 interface LeaderboardToggleProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  disabled?: boolean;
+  /** Once the event is finished its results are settled, so the choice can
+   *  no longer be changed (and points can't quietly come and go). */
+  locked?: boolean;
 }
 
-/** The organizer's switch for whether an event's results go into the
- *  leaderboard and player stats. On by default; turn it off for a casual
- *  night or a test run. Can be flipped any time, even after the event. */
+/** The organizer's switch for whether an event's (or one player's) results
+ *  go into the leaderboard and player stats. On by default; turn it off for a
+ *  casual night or someone playing for fun. Locks when the event finishes. */
 export function LeaderboardToggle({
   checked,
   onChange,
-  disabled,
+  locked = false,
 }: LeaderboardToggleProps) {
   return (
-    <label className="tk-leaderboard-toggle">
+    <label
+      className={`tk-leaderboard-toggle ${locked ? 'is-locked' : ''}`}
+      title={locked ? 'Locked once the event is finished' : undefined}
+    >
       <input
         type="checkbox"
         checked={checked}
-        disabled={disabled}
+        disabled={locked}
         onChange={(e) => onChange(e.target.checked)}
       />
       Count toward leaderboard
+      {locked && <span className="tk-hint">locked</span>}
     </label>
   );
 }

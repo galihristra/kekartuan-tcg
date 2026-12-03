@@ -209,12 +209,12 @@ export default function EventSidebar({
           <span className="tk-hint">locks when round 1 starts</span>
         </div>
       )}
-      {/* Never locks: a casual night can be taken off the leaderboard (or put
-          back) after the fact. */}
+      {/* Changeable right up to Finish, then locked with the results. */}
       {isAdmin && (
         <LeaderboardToggle
           checked={inLeaderboard}
           onChange={onInLeaderboardChange}
+          locked={eventFinished}
         />
       )}
       {/* Above the description: it's the one detail people act on. */}

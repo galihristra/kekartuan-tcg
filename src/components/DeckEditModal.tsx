@@ -14,6 +14,8 @@ interface DeckEditModalProps {
   /** Whether the event as a whole counts. When it doesn't, the player's own
    *  switch has no effect, so the modal says so. */
   eventInLeaderboard: boolean;
+  /** True once the event is finished: the player's choice is settled. */
+  leaderboardLocked: boolean;
   onSave: (edit: PlayerEntryEdit) => void;
 }
 
@@ -23,6 +25,7 @@ export default function DeckEditModal({
   eventName,
   player,
   eventInLeaderboard,
+  leaderboardLocked,
   onSave,
 }: DeckEditModalProps) {
   const [slot1, setSlot1] = useState<string | null>(
@@ -54,7 +57,11 @@ export default function DeckEditModal({
         onChange2={setSlot2}
       />
       <div className="tk-player-leaderboard">
-        <LeaderboardToggle checked={counts} onChange={setCounts} />
+        <LeaderboardToggle
+          checked={counts}
+          onChange={setCounts}
+          locked={leaderboardLocked}
+        />
         {leaderboardHint && (
           <p className="tk-hint tk-player-leaderboard-hint">
             {leaderboardHint}
