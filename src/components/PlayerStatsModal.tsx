@@ -5,7 +5,6 @@ import {
   deckName,
   formatMatchCount,
   formatRecord,
-  formatWinLoss,
   formatWinRate,
   MIN_MATCHES_FOR_BEST,
 } from '../lib/playerStats';
@@ -59,7 +58,7 @@ function EventsAndRate({ deck }: { deck: DeckRecord }) {
 function MatchesAndWinLoss({ deck }: { deck: DeckRecord }) {
   return (
     <span className="tk-pstats-meta">
-      {formatMatchCount(deck)} · {formatWinLoss(deck)}
+      {formatMatchCount(deck)} · {formatRecord(deck)}
     </span>
   );
 }
