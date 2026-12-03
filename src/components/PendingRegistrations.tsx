@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   listRegistrations,
   setRegistrationStatus,
@@ -14,9 +14,13 @@ interface PendingRegistrationsProps {
   admittedIds: Set<string>;
 }
 
+/** How often the open queue re-checks for new sign-ups while the tab is visible. */
+const POLL_INTERVAL_MS = 15_000;
+
 /** The organizer's queue of participant self-registrations, awaiting admission.
- *  Refreshed on demand rather than live — matching the app's manual-refresh
- *  approach elsewhere. */
+ *  Polls while visible and re-checks when the tab regains focus: participants
+ *  sign up from their own phones, so a load-once list silently goes stale and
+ *  the organizer starts the event without ever seeing late sign-ups. */
 export default function PendingRegistrations({
   eventId,
   onAdmit,
@@ -27,24 +31,68 @@ export default function PendingRegistrations({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setRegs(await listRegistrations(eventId));
-    } catch (e) {
-      console.error('Failed to load registrations', e);
-      setError("Couldn't load registrations.");
-    } finally {
-      setLoading(false);
-    }
-  }, [eventId]);
+  // A background poll must not clobber the list mid-action (admit/dismiss),
+  // and a slow response must not overwrite a newer one — otherwise a poll that
+  // started before a dismiss could briefly bring the dismissed row back.
+  const busyRef = useRef(false);
+  const latestRequest = useRef(0);
+  // Visible loads (first load, Refresh, after an action) in flight. A silent
+  // poll that starts meanwhile would supersede their response and, if it then
+  // failed, leave the panel saying "No new sign-ups" with no error.
+  const visibleLoads = useRef(0);
+
+  /** `silent` refreshes (polling, focus) skip the loading state and don't
+   *  replace a visible error, so the panel doesn't flicker every 15s. */
+  const refresh = useCallback(
+    async ({ silent = false }: { silent?: boolean } = {}) => {
+      if (silent && (busyRef.current || visibleLoads.current > 0)) return;
+      if (!silent) {
+        visibleLoads.current += 1;
+        setLoading(true);
+        setError(null);
+      }
+      const request = ++latestRequest.current;
+      try {
+        const next = await listRegistrations(eventId);
+        if (request !== latestRequest.current) return;
+        setRegs(next);
+      } catch (e) {
+        console.error('Failed to load registrations', e);
+        if (request !== latestRequest.current) return;
+        if (!silent) setError("Couldn't load registrations.");
+      } finally {
+        if (!silent) {
+          visibleLoads.current -= 1;
+          setLoading(false);
+        }
+      }
+    },
+    [eventId],
+  );
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    const poll = () => {
+      if (document.visibilityState === 'visible')
+        void refresh({ silent: true });
+    };
+    const id = window.setInterval(poll, POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', poll);
+    window.addEventListener('focus', poll);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', poll);
+      window.removeEventListener('focus', poll);
+    };
+  }, [refresh]);
+
   const run = async (action: () => Promise<void>) => {
+    busyRef.current = true;
+    // Drop any poll already in flight: it was sent before this action.
+    latestRequest.current += 1;
     setBusy(true);
     setError(null);
     try {
@@ -53,10 +101,10 @@ export default function PendingRegistrations({
     } catch (e) {
       console.error('Registration action failed', e);
       setError("That didn't go through. Try again.");
+    } finally {
+      busyRef.current = false;
       setBusy(false);
-      return;
     }
-    setBusy(false);
   };
 
   const admit = (targets: Registration[]) => run(() => onAdmit(targets));
