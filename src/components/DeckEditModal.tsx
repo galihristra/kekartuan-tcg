@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import type { Player } from '../engine/tournament';
+import { playerCounts } from '../lib/eventStore';
+import type { PlayerEntryEdit } from '../lib/playerEntry';
 import DeckSlots from './DeckSlots';
+import { LeaderboardToggle } from './LeaderboardSetting';
 import Modal from './Modal';
 
 interface DeckEditModalProps {
@@ -8,7 +11,10 @@ interface DeckEditModalProps {
   onClose: () => void;
   eventName: string;
   player: Player;
-  onSave: (deckPokemon1: string | null, deckPokemon2: string | null) => void;
+  /** Whether the event as a whole counts. When it doesn't, the player's own
+   *  switch has no effect, so the modal says so. */
+  eventInLeaderboard: boolean;
+  onSave: (edit: PlayerEntryEdit) => void;
 }
 
 export default function DeckEditModal({
@@ -16,6 +22,7 @@ export default function DeckEditModal({
   onClose,
   eventName,
   player,
+  eventInLeaderboard,
   onSave,
 }: DeckEditModalProps) {
   const [slot1, setSlot1] = useState<string | null>(
@@ -24,6 +31,14 @@ export default function DeckEditModal({
   const [slot2, setSlot2] = useState<string | null>(
     player.deckPokemon2 ?? null,
   );
+  const [counts, setCounts] = useState(playerCounts(player));
+
+  let leaderboardHint = `${player.name}'s result here won't count toward their leaderboard points or stats. Everyone else keeps their place.`;
+  if (!eventInLeaderboard) {
+    leaderboardHint = 'This whole event is off the leaderboard.';
+  } else if (counts) {
+    leaderboardHint = '';
+  }
 
   return (
     <Modal
@@ -38,9 +53,23 @@ export default function DeckEditModal({
         onChange1={setSlot1}
         onChange2={setSlot2}
       />
+      <div className="tk-player-leaderboard">
+        <LeaderboardToggle checked={counts} onChange={setCounts} />
+        {leaderboardHint && (
+          <p className="tk-hint tk-player-leaderboard-hint">
+            {leaderboardHint}
+          </p>
+        )}
+      </div>
       <button
         className="tk-btn tk-deck-save"
-        onClick={() => onSave(slot1, slot2)}
+        onClick={() =>
+          onSave({
+            deckPokemon1: slot1,
+            deckPokemon2: slot2,
+            countsTowardLeaderboard: counts,
+          })
+        }
       >
         Save
       </button>

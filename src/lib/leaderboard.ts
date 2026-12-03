@@ -6,7 +6,11 @@ import {
   swissStandingsMode,
 } from '../engine/tournament';
 import type { Player } from '../engine/tournament';
-import { countsTowardLeaderboard, matchFormatOf } from './eventStore';
+import {
+  countsTowardLeaderboard,
+  matchFormatOf,
+  playerCounts,
+} from './eventStore';
 import { aliasMap, PLAYER_ALIASES } from './playerAliases';
 import { MONTH_NAMES, ordinal } from './playerResult';
 import type { ArchivedEventSummary, EventState } from './eventStore';
@@ -217,6 +221,9 @@ export function buildLeaderboard(
     // event twice for one person; keep the better finish.
     const best = new Map<string, EventFinish>();
     for (const f of finishes) {
+      // Opted out for this event: no points, no event, no deck. Nobody
+      // moves up into their place; the others finished where they finished.
+      if (!playerCounts(f.player)) continue;
       const key = playerKey(f.player.name);
       if (key === '') continue;
       const seen = best.get(key);

@@ -25,6 +25,8 @@ import EventPhotos from './EventPhotos';
 import EventLocation from './EventLocation';
 import FormatBadge from './FormatBadge';
 import DeckEditModal from './DeckEditModal';
+import { applyEntryEdit } from '../lib/playerEntry';
+import type { PlayerEntryEdit } from '../lib/playerEntry';
 import { LeaderboardToggle, NotRankedBadge } from './LeaderboardSetting';
 
 interface ArchivedEventDetailProps {
@@ -98,19 +100,10 @@ export default function ArchivedEventDetail({
     return () => clearTimeout(t);
   }, [draft, event, onEventChange]);
 
-  async function handleSaveDeck(
-    deckPokemon1: string | null,
-    deckPokemon2: string | null,
-  ) {
+  async function handleSaveDeck(edit: PlayerEntryEdit) {
     if (!editingDeckPlayerId) return;
     const players = event.state.players.map((p) =>
-      p.id === editingDeckPlayerId
-        ? {
-            ...p,
-            deckPokemon1: deckPokemon1 ?? undefined,
-            deckPokemon2: deckPokemon2 ?? undefined,
-          }
-        : p,
+      p.id === editingDeckPlayerId ? applyEntryEdit(p, edit) : p,
     );
     const updated: ArchivedEventSummary = {
       ...event,
@@ -315,6 +308,7 @@ export default function ArchivedEventDetail({
           onClose={() => setEditingDeckPlayerId(null)}
           eventName={event.name}
           player={editingDeckPlayer}
+          eventInLeaderboard={inLeaderboard}
           onSave={handleSaveDeck}
         />
       )}

@@ -1039,6 +1039,12 @@ a.tk-btn {
 .tk-leaderboard-toggle-row--archived {
   margin: -8px 0 16px;
 }
+.tk-player-leaderboard {
+  margin-bottom: 14px;
+}
+.tk-player-leaderboard-hint {
+  margin: 6px 0 0;
+}
 .tk-leaderboard-toggle input {
   width: 16px;
   height: 16px;

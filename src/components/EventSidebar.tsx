@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Player } from '../engine/tournament';
-import { EVENT_DESCRIPTION_MAX_LENGTH } from '../lib/eventStore';
+import { EVENT_DESCRIPTION_MAX_LENGTH, playerCounts } from '../lib/eventStore';
 import type { MatchFormat, Mode, Registration } from '../lib/eventStore';
 import { getPokemon, pokemonSpriteUrl } from '../lib/pokemon';
 import EventLocation from './EventLocation';
@@ -318,6 +318,14 @@ export default function EventSidebar({
                   title={`Joined late: starts in round ${p.joinedRound}`}
                 >
                   joined R{p.joinedRound}
+                </span>
+              )}
+              {!playerCounts(p) && (
+                <span
+                  className="tk-hint tk-late-tag"
+                  title="Playing for fun: this result won't count toward the leaderboard."
+                >
+                  unranked
                 </span>
               )}
               {isAdmin && (

@@ -1,6 +1,6 @@
 import { matchesThroughRound } from '../engine/tournament';
 import type { Player } from '../engine/tournament';
-import { countsTowardLeaderboard } from './eventStore';
+import { countsTowardLeaderboard, playerCounts } from './eventStore';
 import type { ArchivedEventSummary, EventState } from './eventStore';
 import { getPokemon } from './pokemon';
 import { deckKey, playerKey, seasonOf } from './leaderboard';
@@ -275,7 +275,9 @@ export function buildPlayerStats(
     if (seasonKey !== undefined && seasonOf(ev.created_at)?.key !== seasonKey) {
       continue;
     }
-    const mine = ev.state.players.filter((p) => playerKey(p.name) === key);
+    const mine = ev.state.players.filter(
+      (p) => playerKey(p.name) === key && playerCounts(p),
+    );
     if (mine.length === 0) continue;
 
     const record = recordIn(ev.state, new Set(mine.map((p) => p.id)));

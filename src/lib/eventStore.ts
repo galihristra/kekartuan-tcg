@@ -40,6 +40,14 @@ export function countsTowardLeaderboard(
   return state.countsTowardLeaderboard !== false;
 }
 
+/** Whether one player's result in an event goes into the leaderboard and
+ *  their stats. Only an explicit `false` opts out. */
+export function playerCounts(
+  player: Pick<Player, 'countsTowardLeaderboard'>,
+): boolean {
+  return player.countsTowardLeaderboard !== false;
+}
+
 /** An event's match format, treating legacy rows as the Best of 3 they were
  *  recorded as. */
 export function matchFormatOf(

@@ -207,6 +207,23 @@ describe('buildLeaderboard', () => {
     expect(october[0].events).toBe(1);
   });
 
+  it('leaves out a player who opted out, without moving anyone up', () => {
+    // Galih beats Budi, Caca beats Dodi; Galih plays for fun.
+    const ev = swissEvent(
+      ['Galih', 'Budi', 'Caca', 'Dodi'],
+      '2026-10-01T10:00:00Z',
+    );
+    ev.state.players[0].countsTowardLeaderboard = false;
+    const rows = buildLeaderboard([ev]);
+    expect(rows.map((r) => r.key)).not.toContain('galih');
+    // Caca shares 1st with the unranked Galih: still 1st, not promoted past
+    // anyone, and Budi is not handed Galih's place.
+    const caca = rows.find((r) => r.key === 'caca');
+    const budi = rows.find((r) => r.key === 'budi');
+    expect(caca?.gold).toBe(1);
+    expect(budi?.gold).toBe(0);
+  });
+
   it('leaves out events that do not count', () => {
     const events = [
       swissEvent(['Galih', 'Budi'], '2026-10-01T10:00:00Z'),

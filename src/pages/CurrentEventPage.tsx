@@ -380,8 +380,9 @@ export default function CurrentEventPage({
           onClose={() => setEditingDeckPlayerId(null)}
           eventName={ev.eventName}
           player={editingDeckPlayer}
-          onSave={(deckPokemon1, deckPokemon2) => {
-            ev.setPlayerDeck(editingDeckPlayer.id, deckPokemon1, deckPokemon2);
+          eventInLeaderboard={ev.inLeaderboard}
+          onSave={(edit) => {
+            ev.updatePlayerEntry(editingDeckPlayer.id, edit);
             setEditingDeckPlayerId(null);
           }}
         />
