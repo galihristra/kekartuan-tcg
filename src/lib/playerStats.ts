@@ -70,6 +70,21 @@ export function formatRecord(record: MatchRecord): string {
   return `${record.wins}–${record.losses}`;
 }
 
+/** "8W–4L", or "8W–3L–1D" when there are draws. Double losses are already
+ *  in `losses`. */
+export function formatWinLoss(record: MatchRecord): string {
+  const winLoss = `${record.wins}W–${record.losses}L`;
+  if (record.draws > 0) return `${winLoss}–${record.draws}D`;
+  return winLoss;
+}
+
+/** "12 Matches", "1 Match". */
+export function formatMatchCount(record: MatchRecord): string {
+  const count = matchCount(record);
+  if (count === 1) return '1 Match';
+  return `${count} Matches`;
+}
+
 /** "Alakazam / Dusknoir". */
 export function deckName(deck: {
   deckPokemon1?: string;

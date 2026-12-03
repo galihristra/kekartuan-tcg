@@ -11,7 +11,9 @@ import {
   decidedMatches,
   deckName,
   everyDeckEntered,
+  formatMatchCount,
   formatRecord,
+  formatWinLoss,
   formatWinRate,
   winRate,
 } from './playerStats';
@@ -83,6 +85,16 @@ describe('winRate and formatting', () => {
     expect(formatWinRate({ wins: 6, losses: 5, draws: 0 })).toBe('55%');
     expect(formatRecord({ wins: 6, losses: 5, draws: 0 })).toBe('6–5');
     expect(formatRecord({ wins: 6, losses: 5, draws: 1 })).toBe('6–5–1');
+  });
+
+  it('spells out the match count and W–L, with draws only when there are some', () => {
+    expect(formatMatchCount({ wins: 8, losses: 4, draws: 0 })).toBe(
+      '12 Matches',
+    );
+    expect(formatMatchCount({ wins: 1, losses: 0, draws: 0 })).toBe('1 Match');
+    expect(formatMatchCount({ wins: 0, losses: 0, draws: 1 })).toBe('1 Match');
+    expect(formatWinLoss({ wins: 8, losses: 4, draws: 0 })).toBe('8W–4L');
+    expect(formatWinLoss({ wins: 8, losses: 3, draws: 1 })).toBe('8W–3L–1D');
   });
 
   it('names a deck from one or two Pokémon', () => {
