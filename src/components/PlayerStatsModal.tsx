@@ -55,11 +55,11 @@ function EventsAndRate({ deck }: { deck: DeckRecord }) {
   );
 }
 
-/** "12 Matches · 8W–4L"; the two halves wrap apart on a narrow card. */
+/** "12 Matches · 8–4"; draws count as matches but stay out of W–L. */
 function MatchesAndWinLoss({ deck }: { deck: DeckRecord }) {
   return (
-    <span className="tk-pstats-meta tk-pstats-meta--wrap">
-      <span>{formatMatchCount(deck)}</span> · <span>{formatWinLoss(deck)}</span>
+    <span className="tk-pstats-meta">
+      {formatMatchCount(deck)} · {formatWinLoss(deck)}
     </span>
   );
 }
