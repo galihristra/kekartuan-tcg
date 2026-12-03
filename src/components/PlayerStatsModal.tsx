@@ -55,7 +55,7 @@ function EventsAndRate({ deck }: { deck: DeckRecord }) {
   );
 }
 
-/** "12 Matches · 8–4"; draws count as matches but stay out of W–L. */
+/** "12 Matches · 8–4", or "12 Matches · 8–1–3" with a draw. */
 function MatchesAndWinLoss({ deck }: { deck: DeckRecord }) {
   return (
     <span className="tk-pstats-meta">

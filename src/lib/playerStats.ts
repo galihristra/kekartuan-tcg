@@ -70,9 +70,12 @@ export function formatRecord(record: MatchRecord): string {
   return `${record.wins}–${record.losses}`;
 }
 
-/** "8–4": wins and losses only, draws left out. Double losses are already
- *  in `losses`. */
+/** "8–4", or wins–draws–losses ("8–1–3") when there are draws. Double
+ *  losses are already in `losses`. */
 export function formatWinLoss(record: MatchRecord): string {
+  if (record.draws > 0) {
+    return `${record.wins}–${record.draws}–${record.losses}`;
+  }
   return `${record.wins}–${record.losses}`;
 }
 
