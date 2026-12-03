@@ -124,6 +124,23 @@ describe('eventFinishes', () => {
     expect(eventFinishes(ev.state)).toBeNull();
   });
 
+  it('skips events the organizer left off the leaderboard', () => {
+    const off = swissEvent(['A', 'B'], '2026-10-01T10:00:00Z', {
+      countsTowardLeaderboard: false,
+    });
+    expect(eventFinishes(off.state)).toBeNull();
+    const on = swissEvent(['A', 'B'], '2026-10-01T10:00:00Z', {
+      countsTowardLeaderboard: true,
+    });
+    expect(eventFinishes(on.state)).toHaveLength(2);
+  });
+
+  it('counts older events saved without the setting', () => {
+    const ev = swissEvent(['A', 'B'], '2026-10-01T10:00:00Z');
+    expect(ev.state.countsTowardLeaderboard).toBeUndefined();
+    expect(eventFinishes(ev.state)).toHaveLength(2);
+  });
+
   it('places a single elimination winner first', () => {
     const ps = players('A', 'B', 'C', 'D');
     let bracket = createSingleEliminationBracket(ps);
@@ -190,6 +207,19 @@ describe('buildLeaderboard', () => {
     expect(october[0].events).toBe(1);
   });
 
+  it('leaves out events that do not count', () => {
+    const events = [
+      swissEvent(['Galih', 'Budi'], '2026-10-01T10:00:00Z'),
+      swissEvent(['Budi', 'Galih', 'Casual'], '2026-10-08T10:00:00Z', {
+        countsTowardLeaderboard: false,
+      }),
+    ];
+    const rows = buildLeaderboard(events);
+    expect(rows.map((r) => r.key)).toEqual(['galih', 'budi']);
+    expect(rows[0].events).toBe(1);
+    expect(rows[1].events).toBe(1);
+  });
+
   it('shares a rank between players level on everything', () => {
     const rows = buildLeaderboard([
       swissEvent(['A', 'B'], '2026-10-01T10:00:00Z'),
@@ -242,6 +272,16 @@ describe('seasons', () => {
       swissEvent(['A', 'B'], '2026-11-01T10:00:00Z'),
     ]);
     expect(seasons.map((s) => s.key)).toEqual(['2026-11', '2026-08']);
+  });
+
+  it('has no season made only of events that do not count', () => {
+    const seasons = seasonsOf([
+      swissEvent(['A', 'B'], '2026-08-01T10:00:00Z'),
+      swissEvent(['A', 'B'], '2026-11-01T10:00:00Z', {
+        countsTowardLeaderboard: false,
+      }),
+    ]);
+    expect(seasons.map((s) => s.key)).toEqual(['2026-08']);
   });
 });
 

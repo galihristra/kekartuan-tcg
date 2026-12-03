@@ -246,6 +246,8 @@ export default function CurrentEventPage({
           matchFormat={ev.matchFormat}
           matchFormatLocked={ev.matchFormatLocked}
           onMatchFormatChange={ev.setMatchFormat}
+          inLeaderboard={ev.inLeaderboard}
+          onInLeaderboardChange={ev.setInLeaderboard}
           roundsInput={ev.roundsInput}
           onRoundsInputChange={ev.setRoundsInput}
           roundsValid={ev.roundsValid}

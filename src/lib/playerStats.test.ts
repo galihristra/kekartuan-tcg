@@ -194,6 +194,22 @@ describe('buildPlayerStats', () => {
     expect(stats.eventsWithoutDecks).toBe(1);
   });
 
+  it('skips events left off the leaderboard, record and decks alike', () => {
+    const withCasual = [
+      ...lab,
+      event(
+        '2026-11-20T10:00:00Z',
+        [player('me', 'Arkan', GRIMMSNARL), player('x', 'X', DRAGAPULT)],
+        [match('me', 'x', 1, 'p1')],
+        { countsTowardLeaderboard: false },
+      ),
+    ];
+    const stats = buildPlayerStats(withCasual, 'arkan');
+    expect(stats.events).toBe(3);
+    expect(stats.overall).toEqual({ wins: 3, losses: 2, draws: 1 });
+    expect(stats.decks).toHaveLength(1);
+  });
+
   it('keeps deck stats to events where every deck was entered', () => {
     const stats = buildPlayerStats(lab, 'arkan');
     expect(stats.decks).toHaveLength(1);

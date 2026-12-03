@@ -6,7 +6,7 @@ import {
   swissStandingsMode,
 } from '../engine/tournament';
 import type { Player } from '../engine/tournament';
-import { matchFormatOf } from './eventStore';
+import { countsTowardLeaderboard, matchFormatOf } from './eventStore';
 import { aliasMap, PLAYER_ALIASES } from './playerAliases';
 import { MONTH_NAMES, ordinal } from './playerResult';
 import type { ArchivedEventSummary, EventState } from './eventStore';
@@ -65,9 +65,11 @@ export function placementPoints(
 }
 
 /** Where everyone finished in one event, or null when it doesn't count
- *  towards the leaderboard (cancelled, or never finished). */
+ *  towards the leaderboard (cancelled, never finished, or left off it by the
+ *  organizer). */
 export function eventFinishes(state: EventState): EventFinish[] | null {
   if (!state.eventFinished) return null;
+  if (!countsTowardLeaderboard(state)) return null;
   const playerMap = new Map(state.players.map((p) => [p.id, p]));
 
   if (state.mode === 'single' || state.mode === 'double') {
@@ -165,11 +167,12 @@ export function seasonOf(iso: string): Season | null {
   };
 }
 
-/** Every season some finished event falls in, newest first. */
+/** Every season some counted, finished event falls in, newest first. */
 export function seasonsOf(events: ArchivedEventSummary[]): Season[] {
   const byKey = new Map<string, Season>();
   for (const ev of events) {
     if (!ev.state.eventFinished) continue;
+    if (!countsTowardLeaderboard(ev.state)) continue;
     const season = seasonOf(ev.created_at);
     if (season !== null) byKey.set(season.key, season);
   }

@@ -1,5 +1,6 @@
 import { matchesThroughRound } from '../engine/tournament';
 import type { Player } from '../engine/tournament';
+import { countsTowardLeaderboard } from './eventStore';
 import type { ArchivedEventSummary, EventState } from './eventStore';
 import { getPokemon } from './pokemon';
 import { deckKey, playerKey, seasonOf } from './leaderboard';
@@ -269,6 +270,8 @@ export function buildPlayerStats(
 
   for (const ev of ordered) {
     if (!ev.state.eventFinished) continue;
+    // Same events as the leaderboard the popup opens from.
+    if (!countsTowardLeaderboard(ev.state)) continue;
     if (seasonKey !== undefined && seasonOf(ev.created_at)?.key !== seasonKey) {
       continue;
     }

@@ -28,6 +28,7 @@ import {
   deleteEvent,
   updateEventSlug,
   setRegistrationStatus,
+  countsTowardLeaderboard,
   matchFormatOf,
 } from '../lib/eventStore';
 import type {
@@ -66,6 +67,7 @@ export function useEventState(eventId: string, opts?: EventStateOptions) {
   const [round, setRound] = useState(0);
   const [roundsInput, setRoundsInput] = useState('3');
   const [eventFinished, setEventFinished] = useState(false);
+  const [inLeaderboard, setInLeaderboard] = useState(true);
 
   // The organizer's ordering of players nothing could separate. Empty until a
   // tie actually needs settling.
@@ -105,6 +107,7 @@ export function useEventState(eventId: string, opts?: EventStateOptions) {
     setSingleBracket(s.singleBracket);
     setDoubleBracket(s.doubleBracket);
     setStandingsOrder(s.standingsOrder ?? []);
+    setInLeaderboard(countsTowardLeaderboard(s));
   }, []);
 
   useEffect(() => {
@@ -175,6 +178,7 @@ export function useEventState(eventId: string, opts?: EventStateOptions) {
       doubleBracket,
       standingsOrder,
       matchFormat,
+      countsTowardLeaderboard: inLeaderboard,
     };
     const t = setTimeout(() => {
       saveEvent(eventId, {
@@ -201,6 +205,7 @@ export function useEventState(eventId: string, opts?: EventStateOptions) {
     doubleBracket,
     standingsOrder,
     matchFormat,
+    inLeaderboard,
     eventName,
     eventDescription,
     eventLocation,
@@ -361,6 +366,7 @@ export function useEventState(eventId: string, opts?: EventStateOptions) {
       doubleBracket,
       standingsOrder,
       matchFormat,
+      countsTowardLeaderboard: inLeaderboard,
     };
     await saveEvent(eventId, {
       name: eventName,
@@ -566,6 +572,8 @@ export function useEventState(eventId: string, opts?: EventStateOptions) {
     matchFormat,
     setMatchFormat,
     matchFormatLocked,
+    inLeaderboard,
+    setInLeaderboard,
     standingsMode,
     roundsInput,
     setRoundsInput,

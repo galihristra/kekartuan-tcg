@@ -6,6 +6,7 @@ import { getPokemon, pokemonSpriteUrl } from '../lib/pokemon';
 import EventLocation from './EventLocation';
 import EventSlug from './EventSlug';
 import FormatBadge, { MATCH_FORMAT_LABELS, MODE_LABELS } from './FormatBadge';
+import { LeaderboardToggle, NotRankedBadge } from './LeaderboardSetting';
 import PendingRegistrations from './PendingRegistrations';
 import { useDecksHidden } from '../lib/deckVisibility';
 
@@ -43,6 +44,8 @@ interface EventSidebarProps {
   matchFormat: MatchFormat;
   matchFormatLocked: boolean;
   onMatchFormatChange: (format: MatchFormat) => void;
+  inLeaderboard: boolean;
+  onInLeaderboardChange: (inLeaderboard: boolean) => void;
   roundsInput: string;
   onRoundsInputChange: (value: string) => void;
   roundsValid: boolean;
@@ -86,6 +89,8 @@ export default function EventSidebar({
   matchFormat,
   matchFormatLocked,
   onMatchFormatChange,
+  inLeaderboard,
+  onInLeaderboardChange,
   roundsInput,
   onRoundsInputChange,
   roundsValid,
@@ -158,6 +163,7 @@ export default function EventSidebar({
           the organizer should see a wrong pick before round 1 locks it. */}
       <div className="tk-format-badge-row">
         <FormatBadge mode={mode} matchFormat={matchFormat} />
+        {!inLeaderboard && <NotRankedBadge />}
       </div>
       {/* The link the organizer hands out — theirs to manage, so admin-only.
           Everyone else already has it in the address bar. */}
@@ -202,6 +208,14 @@ export default function EventSidebar({
           </select>
           <span className="tk-hint">locks when round 1 starts</span>
         </div>
+      )}
+      {/* Never locks: a casual night can be taken off the leaderboard (or put
+          back) after the fact. */}
+      {isAdmin && (
+        <LeaderboardToggle
+          checked={inLeaderboard}
+          onChange={onInLeaderboardChange}
+        />
       )}
       {/* Above the description: it's the one detail people act on. */}
       <EventLocation

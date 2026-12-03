@@ -12,6 +12,7 @@ import { singleRoundLabels } from '../lib/bracketLabels';
 import { nameOf } from '../lib/bracketHelpers';
 import {
   EVENT_DESCRIPTION_MAX_LENGTH,
+  countsTowardLeaderboard,
   matchFormatOf,
   saveEvent,
 } from '../lib/eventStore';
@@ -24,6 +25,7 @@ import EventPhotos from './EventPhotos';
 import EventLocation from './EventLocation';
 import FormatBadge from './FormatBadge';
 import DeckEditModal from './DeckEditModal';
+import { LeaderboardToggle, NotRankedBadge } from './LeaderboardSetting';
 
 interface ArchivedEventDetailProps {
   event: ArchivedEventSummary;
@@ -131,6 +133,27 @@ export default function ArchivedEventDetail({
     }
   }
 
+  async function handleLeaderboardChange(inLeaderboard: boolean) {
+    const updated: ArchivedEventSummary = {
+      ...event,
+      state: { ...event.state, countsTowardLeaderboard: inLeaderboard },
+    };
+    onEventChange?.(updated);
+    try {
+      await saveEvent(updated.id, {
+        name: updated.name,
+        description: updated.description,
+        location: updated.location,
+        state: updated.state,
+      });
+    } catch (e) {
+      console.error('Failed to save leaderboard setting', e);
+      onEventChange?.(null);
+    }
+  }
+
+  const inLeaderboard = countsTowardLeaderboard(event.state);
+
   const standingsMode =
     event.state.mode === 'league'
       ? 'league'
@@ -203,7 +226,18 @@ export default function ArchivedEventDetail({
           mode={event.state.mode}
           matchFormat={matchFormatOf(event.state)}
         />
+        {!inLeaderboard && <NotRankedBadge />}
       </div>
+      {/* Lets an old casual event be taken off the leaderboard after the fact.
+          A cancelled event never counts, so there's nothing to switch. */}
+      {isAdmin && event.state.eventFinished && (
+        <div className="tk-leaderboard-toggle-row--archived">
+          <LeaderboardToggle
+            checked={inLeaderboard}
+            onChange={(checked) => void handleLeaderboardChange(checked)}
+          />
+        </div>
+      )}
       <EventLocation
         isAdmin={isAdmin}
         value={draft.location}
