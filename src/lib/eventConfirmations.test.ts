@@ -90,5 +90,11 @@ describe('createEventCopy', () => {
     const copy = createEventCopy('Weekly Cup', 'Swiss Bo1');
     expect(copy.body).toContain('"Weekly Cup", a Swiss Bo1 event');
     expect(copy.confirmLabel).toBe('Create event');
+    expect(copy.body).not.toContain('leaderboard');
+  });
+
+  it('says when the event stays off the leaderboard', () => {
+    const copy = createEventCopy('Casual Night', 'Swiss Bo1', false);
+    expect(copy.body).toContain("It won't count toward the leaderboard.");
   });
 });

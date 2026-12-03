@@ -194,6 +194,41 @@ describe('buildPlayerStats', () => {
     expect(stats.eventsWithoutDecks).toBe(1);
   });
 
+  it('skips events left off the leaderboard, record and decks alike', () => {
+    const withCasual = [
+      ...lab,
+      event(
+        '2026-11-20T10:00:00Z',
+        [player('me', 'Arkan', GRIMMSNARL), player('x', 'X', DRAGAPULT)],
+        [match('me', 'x', 1, 'p1')],
+        { countsTowardLeaderboard: false },
+      ),
+    ];
+    const stats = buildPlayerStats(withCasual, 'arkan');
+    expect(stats.events).toBe(3);
+    expect(stats.overall).toEqual({ wins: 3, losses: 2, draws: 1 });
+    expect(stats.decks).toHaveLength(1);
+  });
+
+  it('skips an event the player opted out of, but not their opponents', () => {
+    const casual = event(
+      '2026-11-20T10:00:00Z',
+      [
+        {
+          ...player('me', 'Arkan', GRIMMSNARL),
+          countsTowardLeaderboard: false,
+        },
+        player('x', 'X', DRAGAPULT),
+      ],
+      [match('me', 'x', 1, 'p1')],
+    );
+    const mine = buildPlayerStats([...lab, casual], 'arkan');
+    expect(mine.events).toBe(3);
+    expect(mine.overall).toEqual({ wins: 3, losses: 2, draws: 1 });
+    const theirs = buildPlayerStats([casual], 'x');
+    expect(theirs.overall).toEqual({ wins: 0, losses: 1, draws: 0 });
+  });
+
   it('keeps deck stats to events where every deck was entered', () => {
     const stats = buildPlayerStats(lab, 'arkan');
     expect(stats.decks).toHaveLength(1);

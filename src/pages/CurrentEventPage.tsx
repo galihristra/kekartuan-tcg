@@ -246,6 +246,8 @@ export default function CurrentEventPage({
           matchFormat={ev.matchFormat}
           matchFormatLocked={ev.matchFormatLocked}
           onMatchFormatChange={ev.setMatchFormat}
+          inLeaderboard={ev.inLeaderboard}
+          onInLeaderboardChange={ev.setInLeaderboard}
           roundsInput={ev.roundsInput}
           onRoundsInputChange={ev.setRoundsInput}
           roundsValid={ev.roundsValid}
@@ -378,8 +380,10 @@ export default function CurrentEventPage({
           onClose={() => setEditingDeckPlayerId(null)}
           eventName={ev.eventName}
           player={editingDeckPlayer}
-          onSave={(deckPokemon1, deckPokemon2) => {
-            ev.setPlayerDeck(editingDeckPlayer.id, deckPokemon1, deckPokemon2);
+          eventInLeaderboard={ev.inLeaderboard}
+          leaderboardLocked={ev.eventFinished}
+          onSave={(edit) => {
+            ev.updatePlayerEntry(editingDeckPlayer.id, edit);
             setEditingDeckPlayerId(null);
           }}
         />

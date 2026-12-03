@@ -130,10 +130,14 @@ export function confirmationCopy(
 export function createEventCopy(
   eventName: string,
   formatLabel: string,
+  inLeaderboard = true,
 ): ConfirmationCopy {
+  let body = `"${eventName}", a ${formatLabel} event, opens for registration right away. The format is fixed once players are added.`;
+  // Only the unusual choice is worth a sentence: counting is the default.
+  if (!inLeaderboard) body += " It won't count toward the leaderboard.";
   return {
     title: 'Create this event?',
-    body: `"${eventName}", a ${formatLabel} event, opens for registration right away. The format is fixed once players are added.`,
+    body,
     confirmLabel: 'Create event',
     danger: false,
   };

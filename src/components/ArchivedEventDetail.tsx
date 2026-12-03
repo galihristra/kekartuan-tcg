@@ -12,6 +12,7 @@ import { singleRoundLabels } from '../lib/bracketLabels';
 import { nameOf } from '../lib/bracketHelpers';
 import {
   EVENT_DESCRIPTION_MAX_LENGTH,
+  countsTowardLeaderboard,
   matchFormatOf,
   saveEvent,
 } from '../lib/eventStore';
@@ -24,6 +25,9 @@ import EventPhotos from './EventPhotos';
 import EventLocation from './EventLocation';
 import FormatBadge from './FormatBadge';
 import DeckEditModal from './DeckEditModal';
+import { applyEntryEdit } from '../lib/playerEntry';
+import type { PlayerEntryEdit } from '../lib/playerEntry';
+import { NotRankedBadge } from './LeaderboardSetting';
 
 interface ArchivedEventDetailProps {
   event: ArchivedEventSummary;
@@ -96,19 +100,10 @@ export default function ArchivedEventDetail({
     return () => clearTimeout(t);
   }, [draft, event, onEventChange]);
 
-  async function handleSaveDeck(
-    deckPokemon1: string | null,
-    deckPokemon2: string | null,
-  ) {
+  async function handleSaveDeck(edit: PlayerEntryEdit) {
     if (!editingDeckPlayerId) return;
     const players = event.state.players.map((p) =>
-      p.id === editingDeckPlayerId
-        ? {
-            ...p,
-            deckPokemon1: deckPokemon1 ?? undefined,
-            deckPokemon2: deckPokemon2 ?? undefined,
-          }
-        : p,
+      p.id === editingDeckPlayerId ? applyEntryEdit(p, edit) : p,
     );
     const updated: ArchivedEventSummary = {
       ...event,
@@ -130,6 +125,8 @@ export default function ArchivedEventDetail({
       onEventChange?.(null);
     }
   }
+
+  const inLeaderboard = countsTowardLeaderboard(event.state);
 
   const standingsMode =
     event.state.mode === 'league'
@@ -203,6 +200,7 @@ export default function ArchivedEventDetail({
           mode={event.state.mode}
           matchFormat={matchFormatOf(event.state)}
         />
+        {!inLeaderboard && <NotRankedBadge />}
       </div>
       <EventLocation
         isAdmin={isAdmin}
@@ -281,6 +279,8 @@ export default function ArchivedEventDetail({
           onClose={() => setEditingDeckPlayerId(null)}
           eventName={event.name}
           player={editingDeckPlayer}
+          eventInLeaderboard={inLeaderboard}
+          leaderboardLocked
           onSave={handleSaveDeck}
         />
       )}

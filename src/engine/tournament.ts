@@ -15,6 +15,10 @@ export interface Player {
    *  "late" match loss (no points, but counted towards MW%), the way an
    *  official event treats a late entry. */
   joinedRound?: number;
+  /** False keeps this player's result in this event off the leaderboard and
+   *  their stats (they asked to play for fun). Everyone else keeps their
+   *  place. Absent means they count; read it through `playerCounts`. */
+  countsTowardLeaderboard?: boolean;
 }
 
 /** `draw` and `double_loss` are what a match that runs out of time can end

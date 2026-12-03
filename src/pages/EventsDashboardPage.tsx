@@ -7,6 +7,7 @@ import {
   matchFormatOf,
 } from '../lib/eventStore';
 import { MODE_LABELS } from '../components/FormatBadge';
+import { LeaderboardToggle } from '../components/LeaderboardSetting';
 import ConfirmModal from '../components/ConfirmModal';
 import { createEventCopy } from '../lib/eventConfirmations';
 import type {
@@ -61,6 +62,7 @@ export default function EventsDashboardPage({
   const [mode, setMode] = useState<Mode>('swiss');
   // Most of the store's Swiss events are played Best of 1.
   const [matchFormat, setMatchFormat] = useState<MatchFormat>('bo1');
+  const [inLeaderboard, setInLeaderboard] = useState(true);
   const [creating, setCreating] = useState(false);
   const [confirmingCreate, setConfirmingCreate] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -80,7 +82,12 @@ export default function EventsDashboardPage({
     setCreating(true);
     setCreateError(null);
     try {
-      const rec = await createEvent({ name, mode, matchFormat });
+      const rec = await createEvent({
+        name,
+        mode,
+        matchFormat,
+        countsTowardLeaderboard: inLeaderboard,
+      });
       navigate(`/event/${rec.slug}`);
     } catch (e) {
       console.error('Failed to start event', e);
@@ -92,6 +99,7 @@ export default function EventsDashboardPage({
   const createCopy = createEventCopy(
     name.trim() || defaultEventName(),
     formatLabel(mode, matchFormat),
+    inLeaderboard,
   );
 
   if (!isAdmin) {
@@ -179,8 +187,13 @@ export default function EventsDashboardPage({
             {creating ? 'Starting…' : 'Create'}
           </button>
         </div>
+        <LeaderboardToggle
+          checked={inLeaderboard}
+          onChange={setInLeaderboard}
+        />
         <p className="tk-hint">
-          The format is fixed once players are added, so pick it now.
+          The format is fixed once players are added, so pick it now. The
+          leaderboard setting can be changed until the event finishes.
         </p>
         {createError && <p className="tk-error tk-hint">{createError}</p>}
       </div>

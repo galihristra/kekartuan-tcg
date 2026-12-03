@@ -26,6 +26,26 @@ export interface EventState {
   /** Games per Swiss match. Absent on events saved before the choice existed,
    *  which were all reported Best of 3 — read it through `matchFormatOf`. */
   matchFormat?: MatchFormat;
+  /** False keeps a finished event off the leaderboard and player stats (a
+   *  casual night, a test run). Absent on events saved before the option
+   *  existed, which all count — read it through `countsTowardLeaderboard`. */
+  countsTowardLeaderboard?: boolean;
+}
+
+/** Whether an event's results go into the leaderboard and player stats.
+ *  Only an explicit `false` opts out, so older events keep counting. */
+export function countsTowardLeaderboard(
+  state: Pick<EventState, 'countsTowardLeaderboard'>,
+): boolean {
+  return state.countsTowardLeaderboard !== false;
+}
+
+/** Whether one player's result in an event goes into the leaderboard and
+ *  their stats. Only an explicit `false` opts out. */
+export function playerCounts(
+  player: Pick<Player, 'countsTowardLeaderboard'>,
+): boolean {
+  return player.countsTowardLeaderboard !== false;
 }
 
 /** An event's match format, treating legacy rows as the Best of 3 they were
@@ -194,12 +214,14 @@ export async function createEvent(input: {
   name: string;
   mode: Mode;
   matchFormat: MatchFormat;
+  countsTowardLeaderboard: boolean;
 }): Promise<EventRecord> {
   const name = input.name.trim() || defaultEventName();
   const state: EventState = {
     ...emptyState(),
     mode: input.mode,
     matchFormat: input.matchFormat,
+    countsTowardLeaderboard: input.countsTowardLeaderboard,
   };
   const base = slugify(name) || slugify(defaultEventName());
 

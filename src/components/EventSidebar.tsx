@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Player } from '../engine/tournament';
-import { EVENT_DESCRIPTION_MAX_LENGTH } from '../lib/eventStore';
+import { EVENT_DESCRIPTION_MAX_LENGTH, playerCounts } from '../lib/eventStore';
 import type { MatchFormat, Mode, Registration } from '../lib/eventStore';
 import { getPokemon, pokemonSpriteUrl } from '../lib/pokemon';
 import EventLocation from './EventLocation';
 import EventSlug from './EventSlug';
 import FormatBadge, { MATCH_FORMAT_LABELS, MODE_LABELS } from './FormatBadge';
+import { LeaderboardToggle, NotRankedBadge } from './LeaderboardSetting';
 import PendingRegistrations from './PendingRegistrations';
 import { useDecksHidden } from '../lib/deckVisibility';
 
@@ -43,6 +44,8 @@ interface EventSidebarProps {
   matchFormat: MatchFormat;
   matchFormatLocked: boolean;
   onMatchFormatChange: (format: MatchFormat) => void;
+  inLeaderboard: boolean;
+  onInLeaderboardChange: (inLeaderboard: boolean) => void;
   roundsInput: string;
   onRoundsInputChange: (value: string) => void;
   roundsValid: boolean;
@@ -86,6 +89,8 @@ export default function EventSidebar({
   matchFormat,
   matchFormatLocked,
   onMatchFormatChange,
+  inLeaderboard,
+  onInLeaderboardChange,
   roundsInput,
   onRoundsInputChange,
   roundsValid,
@@ -158,6 +163,7 @@ export default function EventSidebar({
           the organizer should see a wrong pick before round 1 locks it. */}
       <div className="tk-format-badge-row">
         <FormatBadge mode={mode} matchFormat={matchFormat} />
+        {!inLeaderboard && <NotRankedBadge />}
       </div>
       {/* The link the organizer hands out — theirs to manage, so admin-only.
           Everyone else already has it in the address bar. */}
@@ -202,6 +208,14 @@ export default function EventSidebar({
           </select>
           <span className="tk-hint">locks when round 1 starts</span>
         </div>
+      )}
+      {/* Changeable right up to Finish, then locked with the results. */}
+      {isAdmin && (
+        <LeaderboardToggle
+          checked={inLeaderboard}
+          onChange={onInLeaderboardChange}
+          locked={eventFinished}
+        />
       )}
       {/* Above the description: it's the one detail people act on. */}
       <EventLocation
@@ -304,6 +318,14 @@ export default function EventSidebar({
                   title={`Joined late: starts in round ${p.joinedRound}`}
                 >
                   joined R{p.joinedRound}
+                </span>
+              )}
+              {!playerCounts(p) && (
+                <span
+                  className="tk-hint tk-late-tag"
+                  title="Playing for fun: this result won't count toward the leaderboard."
+                >
+                  unranked
                 </span>
               )}
               {isAdmin && (
