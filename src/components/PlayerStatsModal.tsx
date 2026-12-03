@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { MONTH_NAMES, ordinal } from '../lib/playerResult';
 import type { LeaderboardRow } from '../lib/leaderboard';
 import {
   deckName,
+  formatMatchCount,
   formatRecord,
   formatWinRate,
   MIN_MATCHES_FOR_BEST,
@@ -44,15 +45,36 @@ function monthOf(iso: string): string {
   return `${MONTH_NAMES[date.getMonth()].slice(0, 3)} ${date.getFullYear()}`;
 }
 
+/** "7 events · 66%" under a highlighted deck. */
+function EventsAndRate({ deck }: { deck: DeckRecord }) {
+  return (
+    <span className="tk-pstats-meta">
+      {plural(deck.events, 'event')} · {formatWinRate(deck)}
+    </span>
+  );
+}
+
+/** "12 Matches · 8–4", or "12 Matches · 8–1–3" with a draw. */
+function MatchesAndWinLoss({ deck }: { deck: DeckRecord }) {
+  return (
+    <span className="tk-pstats-meta">
+      {formatMatchCount(deck)} · {formatRecord(deck)}
+    </span>
+  );
+}
+
 function Highlight({
   label,
   deck,
   empty = '–',
+  Meta = EventsAndRate,
 }: {
   label: string;
   deck?: DeckRecord;
   /** Shown in place of a deck when there isn't one. */
   empty?: string;
+  /** The line under the deck's name. */
+  Meta?: (props: { deck: DeckRecord }) => ReactElement;
 }) {
   return (
     <div className="tk-pstats-highlight">
@@ -63,9 +85,7 @@ function Highlight({
         <>
           <DeckSprites player={spritesOf(deck)} size="xs" />
           <span className="tk-pstats-deckname">{deckName(deck)}</span>
-          <span className="tk-pstats-meta">
-            {plural(deck.events, 'event')} · {formatWinRate(deck)}
-          </span>
+          <Meta deck={deck} />
         </>
       )}
     </div>
@@ -126,7 +146,11 @@ export default function PlayerStatsModal({
       </div>
 
       <div className="tk-pstats-highlights">
-        <Highlight label="Most played" deck={stats.mostPlayed} />
+        <Highlight
+          label="Most played"
+          deck={stats.mostPlayed}
+          Meta={MatchesAndWinLoss}
+        />
         <Highlight
           label="Most successful"
           deck={stats.mostSuccessful}

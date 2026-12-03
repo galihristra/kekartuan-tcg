@@ -62,12 +62,20 @@ export function formatWinRate(record: MatchRecord): string {
   return `${Math.round(rate * 100)}%`;
 }
 
-/** "6–5", with draws as a third figure only when there are any. */
+/** "6–5", or wins–draws–losses ("6–1–5") when there are draws, like the
+ *  event standings. Double losses are already in `losses`. */
 export function formatRecord(record: MatchRecord): string {
   if (record.draws > 0) {
-    return `${record.wins}–${record.losses}–${record.draws}`;
+    return `${record.wins}–${record.draws}–${record.losses}`;
   }
   return `${record.wins}–${record.losses}`;
+}
+
+/** "12 Matches", "1 Match". */
+export function formatMatchCount(record: MatchRecord): string {
+  const count = matchCount(record);
+  if (count === 1) return '1 Match';
+  return `${count} Matches`;
 }
 
 /** "Alakazam / Dusknoir". */
