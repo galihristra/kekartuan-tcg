@@ -123,22 +123,3 @@ export function confirmationCopy(
       };
   }
 }
-
-/** The wording of the confirmation shown before a new event is created.
- *  `eventName` is the name it will get (blank names are filled in first), and
- *  `formatLabel` what the organizer picked, e.g. "Swiss Bo1". */
-export function createEventCopy(
-  eventName: string,
-  formatLabel: string,
-  inLeaderboard = true,
-): ConfirmationCopy {
-  let body = `"${eventName}", a ${formatLabel} event, opens for registration right away. The format is fixed once players are added.`;
-  // Only the unusual choice is worth a sentence: counting is the default.
-  if (!inLeaderboard) body += " It won't count toward the leaderboard.";
-  return {
-    title: 'Create this event?',
-    body,
-    confirmLabel: 'Create event',
-    danger: false,
-  };
-}

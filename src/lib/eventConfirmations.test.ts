@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { confirmationCopy, createEventCopy } from './eventConfirmations';
+import { confirmationCopy } from './eventConfirmations';
 
 const swiss = { mode: 'swiss' as const, eventName: 'Weekly Cup' };
 
@@ -82,19 +82,5 @@ describe('confirmationCopy', () => {
       hasBracket: false,
     });
     expect(copy.body.startsWith('This event will move')).toBe(true);
-  });
-});
-
-describe('createEventCopy', () => {
-  it('names the event and its format', () => {
-    const copy = createEventCopy('Weekly Cup', 'Swiss Bo1');
-    expect(copy.body).toContain('"Weekly Cup", a Swiss Bo1 event');
-    expect(copy.confirmLabel).toBe('Create event');
-    expect(copy.body).not.toContain('leaderboard');
-  });
-
-  it('says when the event stays off the leaderboard', () => {
-    const copy = createEventCopy('Casual Night', 'Swiss Bo1', false);
-    expect(copy.body).toContain("It won't count toward the leaderboard.");
   });
 });

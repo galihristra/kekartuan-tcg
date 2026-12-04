@@ -334,13 +334,6 @@ html[data-theme='light'] .tk-root {
   padding: 7px 8px;
   font-size: 13px;
 }
-.tk-create-event .tk-add {
-  /* Name, format, match format and Create don't fit one phone-width row. */
-  flex-wrap: wrap;
-}
-.tk-create-event .tk-add input {
-  flex-basis: 180px;
-}
 .tk-btn {
   font-family: 'Barlow Condensed', sans-serif;
   font-weight: 600;
@@ -1633,6 +1626,51 @@ a.tk-btn {
 .tk-reg-error,
 .tk-reg-done {
   margin: 0 0 12px;
+}
+/* A select that looks like the modal's text inputs, with its own chevron. */
+.tk-modal-select {
+  position: relative;
+  display: block;
+}
+.tk-modal-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  cursor: pointer;
+}
+.tk-modal-select::after {
+  content: '';
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+/* Segmented control that fills the row, each option an equal share. */
+.tk-segmented--block {
+  display: flex;
+}
+.tk-segmented--block button {
+  flex: 1;
+  padding: 8px 12px;
+}
+/* New-event popup: even gaps between fields, set by the field wrapper. */
+.tk-new-event .tk-reg-field {
+  margin-bottom: 14px;
+}
+.tk-new-event .tk-modal-input {
+  margin-bottom: 0;
+}
+.tk-new-event .tk-leaderboard-toggle {
+  margin-top: 0;
+}
+.tk-new-event-hint {
+  margin: 8px 0 16px;
 }
 /* Organizer's pending-registration queue in the sidebar. */
 .tk-pending {
