@@ -72,8 +72,12 @@ function matchesFormat(r: ArchiveRow, format: string): boolean {
   return format === ALL_FORMATS || r.format === format;
 }
 
+interface PastEventsPageProps {
+  isAdmin: boolean;
+}
+
 /** The archive index: every finished or cancelled event, newest first. */
-export default function PastEventsPage() {
+export default function PastEventsPage({ isAdmin }: PastEventsPageProps) {
   const [archived, setArchived] = useState<ArchivedEventSummary[] | null>(null);
   // Search and page live in the URL so opening an event and coming back
   // lands on the same page of results.
@@ -167,9 +171,12 @@ export default function PastEventsPage() {
     <div className="tk-panel">
       <div className="tk-roundbar">
         <div className="tk-roundlabel">Past events</div>
-        <Link className="tk-btn ghost" to="/">
-          Back to events
-        </Link>
+        {/* Visitors have no events list to go back to. */}
+        {isAdmin && (
+          <Link className="tk-btn ghost" to="/">
+            Back to events
+          </Link>
+        )}
       </div>
       {archived === null ? (
         <div className="tk-loading">Loading…</div>

@@ -51,7 +51,7 @@ function InstagramIcon() {
 }
 
 export default function App() {
-  const { session, role, roleLoading, canEdit } = useAdminSession();
+  const { session, role, roleLoading, authReady, canEdit } = useAdminSession();
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
 
@@ -90,9 +90,13 @@ export default function App() {
           </div>
         </div>
         <div className="tk-headright">
-          <Link className={`tk-btn ghost ${onEvents ? 'active' : ''}`} to="/">
-            Events
-          </Link>
+          {/* Only organizers have an events list. Visitors reach their event
+              by link, and the logo still takes them home. */}
+          {canEdit && (
+            <Link className={`tk-btn ghost ${onEvents ? 'active' : ''}`} to="/">
+              Events
+            </Link>
+          )}
           <Link
             className={`tk-btn ghost ${onArchive ? 'active' : ''}`}
             to="/past-events"
@@ -118,8 +122,16 @@ export default function App() {
       {/* Pages call it `isAdmin`, but it means "may edit events": organizers
           and admins alike. Who's admin only matters to Manage access. */}
       <Routes>
-        <Route path="/" element={<EventsDashboardPage isAdmin={canEdit} />} />
-        <Route path="/past-events" element={<PastEventsPage />} />
+        <Route
+          path="/"
+          element={
+            <EventsDashboardPage isAdmin={canEdit} authReady={authReady} />
+          }
+        />
+        <Route
+          path="/past-events"
+          element={<PastEventsPage isAdmin={canEdit} />}
+        />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route
           path="/event/:eventId"
