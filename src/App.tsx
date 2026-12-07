@@ -90,9 +90,13 @@ export default function App() {
           </div>
         </div>
         <div className="tk-headright">
-          <Link className={`tk-btn ghost ${onEvents ? 'active' : ''}`} to="/">
-            Events
-          </Link>
+          {/* Only organizers have an events list. Visitors reach their event
+              by link, and the logo still takes them home. */}
+          {canEdit && (
+            <Link className={`tk-btn ghost ${onEvents ? 'active' : ''}`} to="/">
+              Events
+            </Link>
+          )}
           <Link
             className={`tk-btn ghost ${onArchive ? 'active' : ''}`}
             to="/past-events"
@@ -124,7 +128,10 @@ export default function App() {
             <EventsDashboardPage isAdmin={canEdit} authReady={authReady} />
           }
         />
-        <Route path="/past-events" element={<PastEventsPage />} />
+        <Route
+          path="/past-events"
+          element={<PastEventsPage isAdmin={canEdit} />}
+        />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route
           path="/event/:eventId"
