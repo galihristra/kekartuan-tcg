@@ -51,7 +51,7 @@ function InstagramIcon() {
 }
 
 export default function App() {
-  const { session, role, roleLoading, canEdit } = useAdminSession();
+  const { session, role, roleLoading, authReady, canEdit } = useAdminSession();
   const { theme, toggleTheme } = useTheme();
   const { pathname } = useLocation();
 
@@ -118,7 +118,12 @@ export default function App() {
       {/* Pages call it `isAdmin`, but it means "may edit events": organizers
           and admins alike. Who's admin only matters to Manage access. */}
       <Routes>
-        <Route path="/" element={<EventsDashboardPage isAdmin={canEdit} />} />
+        <Route
+          path="/"
+          element={
+            <EventsDashboardPage isAdmin={canEdit} authReady={authReady} />
+          }
+        />
         <Route path="/past-events" element={<PastEventsPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route

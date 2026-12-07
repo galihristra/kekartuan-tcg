@@ -312,6 +312,19 @@ export async function archiveEvent(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Whether any event is being held right now: active and not yet finished.
+ *  An event that's finished but not archived yet is over for its players.
+ *  Only reads the finished flag, so visitors don't download every running
+ *  event just to learn whether there is one. */
+export async function hasEventInProgress(): Promise<boolean> {
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('id, finished:state->eventFinished')
+    .eq('status', 'active');
+  if (error) throw error;
+  return (data ?? []).some((r) => r.finished !== true);
+}
+
 /** List every event currently running, for the organizer's dashboard. */
 export async function listActiveEvents(): Promise<ArchivedEventSummary[]> {
   const { data, error } = await supabase

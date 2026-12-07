@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { listActiveEvents, matchFormatOf } from '../lib/eventStore';
+import { Link, Navigate } from 'react-router-dom';
+import {
+  hasEventInProgress,
+  listActiveEvents,
+  matchFormatOf,
+} from '../lib/eventStore';
 import { MATCH_FORMAT_LABELS, MODE_LABELS } from '../components/FormatBadge';
 import CreateEventModal from '../components/CreateEventModal';
 import type {
@@ -27,15 +31,39 @@ function progressLabel(ev: ArchivedEventSummary): string {
 
 interface EventsDashboardPageProps {
   isAdmin: boolean;
+  /** False until sign-in and role are settled; before that `isAdmin` reads
+   *  false even for an organizer. */
+  authReady: boolean;
 }
 
 /** The organizer's list of everything currently running, and where new events
- *  are started. Several events can be active at once. */
+ *  are started. Several events can be active at once. Visitors are sent to
+ *  the past events when nothing is being held. */
 export default function EventsDashboardPage({
   isAdmin,
+  authReady,
 }: EventsDashboardPageProps) {
   const [active, setActive] = useState<ArchivedEventSummary[]>([]);
   const [creatingEvent, setCreatingEvent] = useState(false);
+  // null until known. Checked on mount, alongside sign-in, so a visitor
+  // isn't kept waiting on one and then the other.
+  const [eventInProgress, setEventInProgress] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    hasEventInProgress()
+      .then((inProgress) => {
+        if (!cancelled) setEventInProgress(inProgress);
+      })
+      .catch((e) => {
+        console.error('Failed to check for a running event', e);
+        // Unknown: keep the visitor here rather than guess.
+        if (!cancelled) setEventInProgress(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     // Participants reach their event by link, so there's nothing to list for
@@ -47,6 +75,17 @@ export default function EventsDashboardPage({
   }, [isAdmin]);
 
   if (!isAdmin) {
+    // Waiting avoids flashing the message below at an organizer whose role
+    // hasn't loaded yet, or at a visitor who's about to be redirected.
+    if (!authReady || eventInProgress === null) {
+      return (
+        <div className="tk-panel">
+          <div className="tk-loading">Loading…</div>
+        </div>
+      );
+    }
+    // `replace`, so Back from the past events doesn't bounce off this page.
+    if (!eventInProgress) return <Navigate to="/past-events" replace />;
     return (
       <div className="tk-panel">
         <div className="tk-empty tk-empty--spaced">

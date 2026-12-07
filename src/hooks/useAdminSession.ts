@@ -11,11 +11,16 @@ export function useAdminSession() {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [roleLoading, setRoleLoading] = useState(false);
+  // Until both are known, `canEdit` reads false even for an organizer, so
+  // anything that acts on "not staff" (like sending visitors elsewhere) waits.
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [roleCheckedFor, setRoleCheckedFor] = useState<string | null>(null);
 
   useEffect(() => {
     getSession()
       .then(setSession)
-      .catch((e) => console.error('Failed to get session', e));
+      .catch((e) => console.error('Failed to get session', e))
+      .finally(() => setSessionChecked(true));
     return onAuthStateChange(setSession);
   }, []);
 
@@ -41,17 +46,24 @@ export function useAdminSession() {
         if (!cancelled) setRole(null);
       })
       .finally(() => {
-        if (!cancelled) setRoleLoading(false);
+        if (cancelled) return;
+        setRoleLoading(false);
+        setRoleCheckedFor(userId);
       });
     return () => {
       cancelled = true;
     };
   }, [userId]);
 
+  const authReady =
+    sessionChecked && (userId === null || roleCheckedFor === userId);
+
   return {
     session,
     role,
     roleLoading,
+    /** Sign-in and role are both settled, so `canEdit` can be trusted. */
+    authReady,
     /** May manage who has access. */
     isAdmin: role === 'admin',
     /** May create and run events — admins and organizers alike. */
