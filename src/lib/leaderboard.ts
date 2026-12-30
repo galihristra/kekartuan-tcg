@@ -134,6 +134,74 @@ export function playerKey(
   return aliases.get(key) ?? key;
 }
 
+/**
+ * Sign-ups that share an email, by registration id: each admitted
+ * registration with an email points at one id that every sign-up with that
+ * email shares. It never holds the email itself (see
+ * `listEmailIdentities` and `registration_identities()` in schema.sql), so
+ * it is safe to hold on a public page.
+ */
+export type EmailIdentities = ReadonlyMap<string, string>;
+
+const NO_IDENTITIES: EmailIdentities = new Map();
+
+/** Leaderboard keys for email identities start with this, which keeps them
+ *  apart from name keys. Names are typed per event, so a name can't be
+ *  ruled out completely, but none will look like this followed by a uuid. */
+const EMAIL_KEY_PREFIX = 'id:';
+
+/**
+ * Works out which leaderboard player each roster entry belongs to: by email
+ * first, then by name (`playerKey`).
+ *
+ * - A player who signed up with an email is matched on that email, so two
+ *   people with the same name stay apart, and one person who writes their
+ *   name differently stays together.
+ * - A player with no email (typed in by the organizer, signed up without
+ *   one, or from before sign-ups existed) joins the email player who has
+ *   played under the same name, when exactly one has. That keeps their
+ *   older, name-only results with them.
+ * - When two or more email players share that name, nobody can tell which
+ *   of them it was, so the name-only results stay on a row of their own.
+ *
+ * Build it from every event, not one season's, so a player keeps the same
+ * key whichever period is on screen.
+ */
+export function playerResolver(
+  events: ArchivedEventSummary[],
+  identities: EmailIdentities = NO_IDENTITIES,
+): (player: Player) => string {
+  const emailOf = (player: Player): string | undefined => {
+    if (player.registrationId === undefined) return undefined;
+    return identities.get(player.registrationId);
+  };
+
+  // Every email identity that has played under each name.
+  const namedBy = new Map<string, Set<string>>();
+  for (const ev of events) {
+    for (const player of ev.state.players) {
+      const email = emailOf(player);
+      if (email === undefined) continue;
+      const name = playerKey(player.name);
+      const owners = namedBy.get(name) ?? new Set<string>();
+      owners.add(email);
+      namedBy.set(name, owners);
+    }
+  }
+
+  return (player) => {
+    const email = emailOf(player);
+    if (email !== undefined) return EMAIL_KEY_PREFIX + email;
+    const name = playerKey(player.name);
+    const owners = namedBy.get(name);
+    if (owners !== undefined && owners.size === 1) {
+      const [only] = owners;
+      return EMAIL_KEY_PREFIX + only;
+    }
+    return name;
+  };
+}
+
 export interface LeaderboardRow {
   key: string;
   /** The capitalization from their most recent event. */
@@ -196,12 +264,15 @@ function compareRows(a: LeaderboardRow, b: LeaderboardRow): number {
 
 /**
  * Tally every finished event into one ranking. Pass `seasonKey` to count only
- * that season's events; omit it for all-time.
+ * that season's events; omit it for all-time. `identities` matches players
+ * by email first (see `playerResolver`); without it, by name only.
  */
 export function buildLeaderboard(
   events: ArchivedEventSummary[],
   seasonKey?: string,
+  identities: EmailIdentities = NO_IDENTITIES,
 ): LeaderboardRow[] {
+  const resolve = playerResolver(events, identities);
   // Oldest first, so a later event's spelling overwrites earlier ones and the
   // last deck recorded in `decks` is the most recent.
   const ordered = [...events].sort((a, b) =>
@@ -217,14 +288,14 @@ export function buildLeaderboard(
     const finishes = eventFinishes(ev.state);
     if (finishes === null) continue;
 
-    // Two entries with the same name in one event would otherwise count the
-    // event twice for one person; keep the better finish.
+    // Two entries for the same person in one event would otherwise count the
+    // event twice for them; keep the better finish.
     const best = new Map<string, EventFinish>();
     for (const f of finishes) {
       // Opted out for this event: no points, no event, no deck. Nobody
       // moves up into their place; the others finished where they finished.
       if (!playerCounts(f.player)) continue;
-      const key = playerKey(f.player.name);
+      const key = resolve(f.player);
       if (key === '') continue;
       const seen = best.get(key);
       if (seen === undefined || isBetterFinish(f, seen)) best.set(key, f);

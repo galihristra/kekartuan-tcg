@@ -194,6 +194,30 @@ describe('buildPlayerStats', () => {
     expect(stats.eventsWithoutDecks).toBe(1);
   });
 
+  it('follows the leaderboard in matching by email first', () => {
+    const signedUp = lab.map((ev) => ({
+      ...ev,
+      state: {
+        ...ev.state,
+        players: ev.state.players.map((p) => ({ ...p })),
+      },
+    }));
+    // Two different Arkans signed up for the last two events; the first
+    // event's name-only Arkan can't be given to either of them.
+    signedUp[1].state.players[0].registrationId = 'reg-1';
+    signedUp[2].state.players[0].registrationId = 'reg-2';
+    const identities = new Map([
+      ['reg-1', 'arkan-1'],
+      ['reg-2', 'arkan-2'],
+    ]);
+    expect(
+      buildPlayerStats(signedUp, 'id:arkan-1', undefined, identities).events,
+    ).toBe(1);
+    expect(
+      buildPlayerStats(signedUp, 'arkan', undefined, identities).events,
+    ).toBe(1);
+  });
+
   it('skips events left off the leaderboard, record and decks alike', () => {
     const withCasual = [
       ...lab,

@@ -451,6 +451,26 @@ export async function submitRegistration(
   }
 }
 
+/**
+ * Which admitted sign-ups share an email, for matching leaderboard players:
+ * registration id → an id shared by every sign-up with that email. Anyone can
+ * call it, so the database function returns opaque ids and never the emails,
+ * which stay readable by staff only.
+ *
+ * An empty map (and a console warning) if the call fails, for example before
+ * `registration_identities()` from schema.sql is in the database: the
+ * leaderboard then matches by name alone, as it did before.
+ */
+export async function listEmailIdentities(): Promise<Map<string, string>> {
+  const { data, error } = await supabase.rpc('registration_identities');
+  if (error) {
+    console.warn('Matching leaderboard players by name only', error);
+    return new Map();
+  }
+  const rows = (data ?? []) as { registration_id: string; identity: string }[];
+  return new Map(rows.map((r) => [r.registration_id, r.identity]));
+}
+
 /** List an event's registrations by status. Organizer-only (no anon select policy). */
 export async function listRegistrations(
   eventId: string,

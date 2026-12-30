@@ -388,3 +388,34 @@ drop policy if exists "admin_delete" on public.registrations;
 create policy "admin_delete" on public.registrations
   for delete to authenticated
   using ((select public.is_staff()));
+
+-- Leaderboard identity: which admitted sign-ups share an email, without
+-- giving out the email. Each admitted registration with an email maps to the
+-- id of the earliest admitted registration with the same email (a uuid that is
+-- already public, in that event's roster). The leaderboard page, which anyone
+-- can open, matches players by it before falling back to their name (see
+-- playerResolver in src/lib/leaderboard.ts).
+--
+-- security definer because anon has no select on this table. What it reveals,
+-- "these roster entries signed up with one email", is exactly what the
+-- leaderboard shows by merging them.
+create or replace function public.registration_identities()
+returns table (registration_id uuid, identity uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.id,
+         first_value(r.id) over (
+           partition by lower(trim(r.email))
+           order by r.created_at, r.id
+         )
+  from public.registrations r
+  where r.status = 'admitted'
+    and r.email is not null
+    and trim(r.email) <> ''
+$$;
+
+revoke all on function public.registration_identities() from public;
+grant execute on function public.registration_identities() to anon, authenticated;

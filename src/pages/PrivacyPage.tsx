@@ -35,8 +35,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Your email</strong> (optional). Only organizers can see it.
-          It's never shown on the public event pages. We use it to tell
-          registrations apart and to stop duplicate sign-ups.
+          It's never shown on the public event pages or the leaderboard. We use
+          it to tell registrations apart, to stop duplicate sign-ups, and to
+          keep your leaderboard results together across events.
         </li>
       </ul>
       <p>
