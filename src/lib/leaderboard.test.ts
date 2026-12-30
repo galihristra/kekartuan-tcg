@@ -11,6 +11,7 @@ import {
   eventFinishes,
   placementPoints,
   playerKey,
+  playerResolver,
   scoringSummary,
   seasonOf,
   favoriteDeck,
@@ -252,6 +253,124 @@ describe('buildLeaderboard', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].events).toBe(1);
     expect(rows[0].points).toBe(10);
+  });
+});
+
+/** Gives roster entries a sign-up: `[event index, player index, registration id]`. */
+function signUps(
+  events: ArchivedEventSummary[],
+  entries: [number, number, string][],
+): void {
+  for (const [e, p, registrationId] of entries) {
+    events[e].state.players[p].registrationId = registrationId;
+  }
+}
+
+describe('matching by email', () => {
+  it('keeps two people with the same name apart', () => {
+    const events = [
+      swissEvent(['Raihan', 'Budi'], '2026-12-01T10:00:00Z'),
+      swissEvent(['Budi', 'Raihan'], '2026-12-08T10:00:00Z'),
+    ];
+    signUps(events, [
+      [0, 0, 'reg-a'],
+      [1, 1, 'reg-b'],
+    ]);
+    const identities = new Map([
+      ['reg-a', 'raihan-1'],
+      ['reg-b', 'raihan-2'],
+    ]);
+    const rows = buildLeaderboard(events, undefined, identities);
+    const raihans = rows.filter((r) => r.name === 'Raihan');
+    expect(raihans).toHaveLength(2);
+    expect(raihans.map((r) => r.events)).toEqual([1, 1]);
+  });
+
+  it('keeps one person together under different names', () => {
+    const events = [
+      swissEvent(['Gangga', 'Budi'], '2026-12-01T10:00:00Z'),
+      swissEvent(['Gangga P.', 'Budi'], '2026-12-08T10:00:00Z'),
+    ];
+    signUps(events, [
+      [0, 0, 'reg-a'],
+      [1, 0, 'reg-b'],
+    ]);
+    const identities = new Map([
+      ['reg-a', 'gangga'],
+      ['reg-b', 'gangga'],
+    ]);
+    const rows = buildLeaderboard(events, undefined, identities);
+    expect(rows[0].events).toBe(2);
+    expect(rows[0].gold).toBe(2);
+    // Most recent spelling wins, as with names.
+    expect(rows[0].name).toBe('Gangga P.');
+  });
+
+  it('gives a name-only entry to the one email player with that name', () => {
+    const events = [
+      // Before sign-ups: typed in by the organizer, as "Fayshal".
+      swissEvent(['Fayshal', 'Budi'], '2026-11-01T10:00:00Z'),
+      // Signed up with an email as "Fay" (a listed nickname of Fayshal).
+      swissEvent(['Fay', 'Budi'], '2026-12-15T10:00:00Z'),
+    ];
+    signUps(events, [[1, 0, 'reg-fay']]);
+    const identities = new Map([['reg-fay', 'fay']]);
+    const rows = buildLeaderboard(events, undefined, identities);
+    expect(rows).toHaveLength(2);
+    expect(rows[0].name).toBe('Fay');
+    expect(rows[0].events).toBe(2);
+  });
+
+  it('keeps a name-only entry apart when two email players share the name', () => {
+    const events = [
+      swissEvent(['Raihan', 'Budi'], '2026-11-01T10:00:00Z'),
+      swissEvent(['Raihan', 'Budi'], '2026-12-01T10:00:00Z'),
+      swissEvent(['Budi', 'Raihan'], '2026-12-08T10:00:00Z'),
+    ];
+    signUps(events, [
+      [1, 0, 'reg-a'],
+      [2, 1, 'reg-b'],
+    ]);
+    const identities = new Map([
+      ['reg-a', 'raihan-1'],
+      ['reg-b', 'raihan-2'],
+    ]);
+    const rows = buildLeaderboard(events, undefined, identities);
+    const raihans = rows.filter((r) => r.name === 'Raihan');
+    expect(raihans).toHaveLength(3);
+    expect(raihans.find((r) => r.key === 'raihan')?.events).toBe(1);
+  });
+
+  it('matches by name alone without identities', () => {
+    const events = [
+      swissEvent(['Raihan', 'Budi'], '2026-12-01T10:00:00Z'),
+      swissEvent(['Budi', 'Raihan'], '2026-12-08T10:00:00Z'),
+    ];
+    signUps(events, [
+      [0, 0, 'reg-a'],
+      [1, 1, 'reg-b'],
+    ]);
+    const rows = buildLeaderboard(events);
+    expect(rows.find((r) => r.key === 'raihan')?.events).toBe(2);
+  });
+
+  it('gives a player the same key in every season', () => {
+    const events = [
+      swissEvent(['Fayshal', 'Budi'], '2026-11-01T10:00:00Z'),
+      swissEvent(['Fay', 'Budi'], '2026-12-15T10:00:00Z'),
+    ];
+    signUps(events, [[1, 0, 'reg-fay']]);
+    const identities = new Map([['reg-fay', 'fay']]);
+    const november = buildLeaderboard(events, '2026-11', identities);
+    const december = buildLeaderboard(events, '2026-12', identities);
+    expect(november[0].key).toBe(december[0].key);
+  });
+
+  it('never puts an email-like value in a key', () => {
+    const events = [swissEvent(['Fay', 'Budi'], '2026-12-15T10:00:00Z')];
+    signUps(events, [[0, 0, 'reg-fay']]);
+    const resolve = playerResolver(events, new Map([['reg-fay', 'uuid-1']]));
+    expect(resolve(events[0].state.players[0])).toBe('id:uuid-1');
   });
 });
 

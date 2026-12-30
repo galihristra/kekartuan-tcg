@@ -3,7 +3,8 @@ import type { Player } from '../engine/tournament';
 import { countsTowardLeaderboard, playerCounts } from './eventStore';
 import type { ArchivedEventSummary, EventState } from './eventStore';
 import { getPokemon } from './pokemon';
-import { deckKey, playerKey, seasonOf } from './leaderboard';
+import { deckKey, playerResolver, seasonOf } from './leaderboard';
+import type { EmailIdentities } from './leaderboard';
 
 /** Wins, losses and draws, from one player's (or one deck's) side. */
 export interface MatchRecord {
@@ -249,13 +250,16 @@ function bestByWinRate(decks: DeckRecord[]): DeckRecord | undefined {
 
 /**
  * One player's match record and deck history across finished events, matched
- * by name like the leaderboard. Pass `seasonKey` for one season only.
+ * like the leaderboard: by email first, then by name. Pass `seasonKey` for one
+ * season only, and the same `identities` the leaderboard was built with.
  */
 export function buildPlayerStats(
   events: ArchivedEventSummary[],
   key: string,
   seasonKey?: string,
+  identities?: EmailIdentities,
 ): PlayerStats {
+  const resolve = playerResolver(events, identities);
   const ordered = [...events].sort((a, b) =>
     a.created_at.localeCompare(b.created_at),
   );
@@ -276,7 +280,7 @@ export function buildPlayerStats(
       continue;
     }
     const mine = ev.state.players.filter(
-      (p) => playerKey(p.name) === key && playerCounts(p),
+      (p) => resolve(p) === key && playerCounts(p),
     );
     if (mine.length === 0) continue;
 

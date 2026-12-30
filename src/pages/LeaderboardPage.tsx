@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { listArchivedEvents } from '../lib/eventStore';
+import { listArchivedEvents, listEmailIdentities } from '../lib/eventStore';
 import type { ArchivedEventSummary } from '../lib/eventStore';
 import {
   LEADERBOARD_SCORING,
@@ -9,7 +9,7 @@ import {
   scoringSummary,
   seasonsOf,
 } from '../lib/leaderboard';
-import type { LeaderboardRow } from '../lib/leaderboard';
+import type { EmailIdentities, LeaderboardRow } from '../lib/leaderboard';
 import DeckSprites from '../components/DeckSprites';
 import PlayerStatsModal from '../components/PlayerStatsModal';
 import { buildPlayerStats } from '../lib/playerStats';
@@ -147,13 +147,19 @@ function LeaderboardList({
 /** Everyone who has played a finished event, ranked by placement points. */
 export default function LeaderboardPage() {
   const [events, setEvents] = useState<ArchivedEventSummary[] | null>(null);
+  const [identities, setIdentities] = useState<EmailIdentities>(new Map());
   const [failed, setFailed] = useState(false);
   const [period, setPeriod] = useState(ALL_TIME);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   useEffect(() => {
-    listArchivedEvents()
-      .then(setEvents)
+    // Loaded together so the rows don't reshuffle once the emails arrive.
+    // listEmailIdentities never rejects; without it, players match by name.
+    Promise.all([listArchivedEvents(), listEmailIdentities()])
+      .then(([evs, ids]) => {
+        setIdentities(ids);
+        setEvents(evs);
+      })
       .catch((e) => {
         console.error('Failed to list events', e);
         setFailed(true);
@@ -163,16 +169,16 @@ export default function LeaderboardPage() {
   const seasons = useMemo(() => seasonsOf(events ?? []), [events]);
   const rows = useMemo(() => {
     const seasonKey = period === ALL_TIME ? undefined : period;
-    return buildLeaderboard(events ?? [], seasonKey);
-  }, [events, period]);
+    return buildLeaderboard(events ?? [], seasonKey, identities);
+  }, [events, period, identities]);
   // Kept as a key and looked up in the current rows, so the popup's rank and
   // points always match the period on screen.
   const selected = rows.find((row) => row.key === selectedKey);
   const stats = useMemo(() => {
     if (selectedKey === null) return null;
     const seasonKey = period === ALL_TIME ? undefined : period;
-    return buildPlayerStats(events ?? [], selectedKey, seasonKey);
-  }, [events, period, selectedKey]);
+    return buildPlayerStats(events ?? [], selectedKey, seasonKey, identities);
+  }, [events, period, selectedKey, identities]);
   const selectRow = (row: LeaderboardRow) => setSelectedKey(row.key);
   const periodLabel =
     seasons.find((s) => s.key === period)?.label ?? 'All-time';
@@ -234,7 +240,8 @@ export default function LeaderboardPage() {
         Points per event: {scoringSummary()}.{' '}
         {LEADERBOARD_SCORING.topCutNeedsBiggerField &&
           `Top ${LEADERBOARD_SCORING.topCutSize} counts in events of more than ${LEADERBOARD_SCORING.topCutSize} players. `}
-        Players are matched by name, ignoring capitals.
+        Players are matched by the email they signed up with, or else by name,
+        ignoring capitals.
       </p>
       {selected !== undefined && stats !== null && (
         <PlayerStatsModal
